@@ -233,6 +233,9 @@ export async function aiUse(workspaceId: string, now: Date): Promise<AiUse> {
 }
 
 export const REFRESH_PLAN_CONFIRMATION = 'REPLAN WITH PAGE MEMORY';
+/** A replacement the planner scores lower than the recipe it replaced (both scored): the original goes back (2026-11-28). */
+export const replacementWorse = (before: number | null | undefined, after: number | null | undefined): boolean =>
+  typeof before === 'number' && typeof after === 'number' && after < before;
 /** Below this expected value (1 = the Page's usual), a planned recipe is replaced. */
 const REPLACE_BELOW = 1;
 
@@ -283,6 +286,14 @@ export async function refreshPlanWithMemory(actor: FeedActor, input: unknown, no
     try {
       await changeRecipeSlotNow(actor, { planId: row.id, confirmation: replaceRecipeSlotConfirmation(row.id), action: 'replace' });
       const after = (await plansBetween(source.id, row.slotAt, new Date(row.slotAt.getTime() + 1))).find(other => other.targetId === row.targetId && other.state === 'planned');
+      // The memory alone judged the original; the planner's score also counts season, moments and the AI's ratings. On
+      // 28 Nov « Œufs mimosa au saumon fumé » (86) became a Paris-Brest (63): a replacement scored lower is undone.
+      if (after && row.wpPostIdForRating && replacementWorse(row.score, after.score)) {
+        try {
+          await changeRecipeSlotNow(actor, { planId: after.id, confirmation: replaceRecipeSlotConfirmation(after.id), action: 'choose', wpPostId: row.wpPostIdForRating });
+          out.kept++; continue;
+        } catch { /* the replacement stays */ }
+      }
       out.replaced++;
       entries.push({ at: new Date().toISOString(), kind: 'healing', channelId: row.targetId, channelName: pageName.get(row.targetId)?.slice(0, 200), code: 'replanned', text: `« ${row.title.slice(0, 100)} » replaced by « ${(after?.title ?? '').slice(0, 100)} ».`,
         params: { from: row.title.slice(0, 120), to: (after?.title ?? '').slice(0, 120), fromValue: Math.round(value * 10) / 10, time: instantToWall(row.scheduledAt ?? row.slotAt, tz).time } });
