@@ -664,6 +664,10 @@ ads_management (owner asked to rework Ads like Meta Ads Manager first). The subm
   after the lead and pool changes: 30 Nov 9/65, 1 Dec 3/13 (was 10–16%).
 - Still 1 re-run 6 h later: the winners list (top 10% of outcomes, max 30) was ranked over all hits, mostly November
   posts still in their 30-day rest. Now ranked only among hits rested on the Page where they were hits (`rested`).
+- Re-runs after `rested` (29 Nov 16:40 UTC): 8 of 133 queued (was 1). Replan guard: 9 swaps kept (19 the day before).
+- Slot order (`orderNeeds`, `pageSize` from each memory's usual reach): bigger Pages choose first, then strongest hours,
+  then time. Recipes are distinct across Pages, so the first to choose takes the best; RF (~10k a post) had no priority
+  over Pages at ~30 and got e.g. a goulash scored 40 on 1 Dec.
 - Daily replan (`dailyReplan`, 17:00 Paris → `refreshPlanWithMemory`) judges by Page memory only; the planner's score
   also counts season, moments and AI ratings. 28 Nov (300 pool): summer leftovers became winter dishes, but « Œufs mimosa
   au saumon fumé » (86) became a Paris-Brest (63). Guard: a replacement scored below the original (`replacementWorse`)

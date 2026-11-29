@@ -371,6 +371,7 @@ async function prepareChoosing(ctx: Ctx, source: SourceRow, config: PlanConfig, 
   const winnerSet = new Set(winners.map(w => w.wpPostId));
   let queued = 0; let queuedWinners = 0;
   for (const row of view.byKey.values()) if (row.state === 'planned' && row.slotAt.getTime() > ctx.now.getTime()) { queued++; if (winnerSet.has(row.wpPostId)) queuedWinners++; }
+  const pageSize = new Map<string, number>([...memories].flatMap(([id, memory]) => memory?.usual ? [[id, memory.usual.reach] as [string, number]] : []));
   const winnerQuota = Math.max(0, Math.floor((queued + needCount) * pilot.evergreen.share / 100) - queuedWinners);
   const preferredStyle = bestStyle(outcomes).style;
   return {
@@ -386,7 +387,7 @@ async function prepareChoosing(ctx: Ctx, source: SourceRow, config: PlanConfig, 
       const kindOfRow = (row: LedgerRow): RecipeKind => (row.kind as RecipeKind | null | undefined) ?? ratings.get(row.wpPostId)?.kind ?? guessKind(row.title);
       const timeline = new Map<string, Array<{ at: number; kind: RecipeKind }>>();
       for (const row of view.byKey.values()) if (row.state !== 'failed') timeline.set(row.targetId, [...(timeline.get(row.targetId) ?? []), { at: row.slotAt.getTime(), kind: kindOfRow(row) }]);
-      const picker = makePicker({ pilot, timeZone: config.timezone, ratings, history, weather, timeline, winners: new Set(winners.map(w => w.wpPostId)), winnerQuota, candidates, replacesPhoto, ...(explore ? { explore } : {}),
+      const picker = makePicker({ pilot, timeZone: config.timezone, ratings, history, weather, timeline, winners: new Set(winners.map(w => w.wpPostId)), winnerQuota, candidates, replacesPhoto, ...(explore ? { explore } : {}), ...(pageSize.size ? { pageSize } : {}),
         photoValue: (targetId, traits) => model?.photoValue(targetId, traits) ?? null });
       // The photos of the most promising candidates not seen yet are read before choosing (2026-11-18), so what each
       // Page's memory learned about photos counts in this run's choice; the picker is built again with them.
@@ -395,7 +396,7 @@ async function prepareChoosing(ctx: Ctx, source: SourceRow, config: PlanConfig, 
         const unseen = candidates.filter(c => { const r = ratings.get(c.wpPostId); return !r?.traits || (r.photoVersion ?? 1) < PHOTO_VERSION; }).sort((a, b) => picker.scoreAt(b, soon) - picker.scoreAt(a, soon)).slice(0, PHOTO_BATCH);
         if (unseen.length && await scoring.ratePhotos(actor, source, unseen.map(c => ({ id: c.wpPostId, imageUrl: c.imageUrl }))).catch(() => 0)) {
           ratings = await scoring.ratings(source.id, ids).catch(() => ratings);
-          return makePicker({ pilot, timeZone: config.timezone, ratings, history, weather, timeline, winners: new Set(winners.map(w => w.wpPostId)), winnerQuota, candidates, replacesPhoto, ...(explore ? { explore } : {}),
+          return makePicker({ pilot, timeZone: config.timezone, ratings, history, weather, timeline, winners: new Set(winners.map(w => w.wpPostId)), winnerQuota, candidates, replacesPhoto, ...(explore ? { explore } : {}), ...(pageSize.size ? { pageSize } : {}),
         photoValue: (targetId, traits) => model?.photoValue(targetId, traits) ?? null });
         }
       }

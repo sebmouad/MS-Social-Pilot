@@ -28,6 +28,8 @@ export type PickInput<C extends { wpPostId: string; title: string; publishedAt?:
   candidates: readonly C[];
   /** A weak photo that will be replaced by a generated one on this channel (2026-11-19): scored as an average photo. */
   replacesPhoto?: (targetId: string | null, rating: Rating) => boolean;
+  /** Each Page's usual reach (log scale): bigger Pages choose first (2026-11-29). */
+  pageSize?: ReadonlyMap<string, number>;
 };
 
 /** Most points a recipe new to all Pages gets on a testing-ground Page. */
@@ -71,9 +73,12 @@ export function makePicker<C extends { wpPostId: string; title: string; publishe
     chosen: (targetId: string, slotAt: Date) => chosen.get(`${targetId}|${slotAt.getTime()}`),
     /** Strongest hours first (when best recipes go to best hours), then by time. */
     orderNeeds(needs: readonly SlotNeed[]): SlotNeed[] {
-      if (pilot.score.prime !== 'best-hours') return [...needs];
+      // Recipes are distinct across Pages, so whoever chooses first takes the best (2026-11-29): Recettes - Faciles reaches
+      // ~10,000 people a post, the smallest Pages ~30, yet a small Page's strong hour could take the best recipe first.
+      const size = (need: SlotNeed) => input.pageSize?.get(need.targetId) ?? 0;
+      if (pilot.score.prime !== 'best-hours') return input.pageSize ? [...needs].sort((a, b) => size(b) - size(a)) : [...needs];
       const strength = (need: SlotNeed) => pilot.hourValues?.[need.targetId]?.[String(Number(instantToWall(need.slotAt, timeZone).time.slice(0, 2)))] ?? 1;
-      return [...needs].sort((a, b) => strength(b) - strength(a) || a.slotAt.getTime() - b.slotAt.getTime());
+      return [...needs].sort((a, b) => size(b) - size(a) || strength(b) - strength(a) || a.slotAt.getTime() - b.slotAt.getTime());
     },
     rank(need: SlotNeed, candidates: readonly C[]): C[] {
       const open = winnersUsed < input.winnerQuota;
