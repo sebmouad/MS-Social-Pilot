@@ -331,15 +331,19 @@ async function prepareChoosing(ctx: Ctx, source: SourceRow, config: PlanConfig, 
   const big = model ? new Set(model.bigPages(2)) : null;
   const explore = model && big?.size ? { pages: new Set(pages.map(page => page.id).filter(id => !big.has(id))), novelty: (title: string) => model.novelty(title) } : null;
   // Past winners: the best tenth of published recipes (and clearly above usual), back after the cooldown.
-  const best = new Map<string, number>();
-  for (const o of outcomes) best.set(o.wpPostId, Math.max(best.get(o.wpPostId) ?? 0, o.relative));
-  const ranked = [...best].filter(([, rel]) => rel >= 1.3).sort((a, b) => b[1] - a[1]);
-  const winnerIds = pilot.evergreen.enabled && pilot.evergreen.share > 0 ? ranked.slice(0, Math.max(1, Math.ceil(best.size / 10))).slice(0, 30).map(([id]) => id) : [];
-  const winners = winnerIds.length ? usable(await readCandidates(ctx.db, settings, source, config, winnerIds, now, writer).catch(() => [])) : [];
   // A winner is blocked on a channel only while it was posted there within the cooldown.
   const cutoff = now.getTime() - pilot.evergreen.cooldownDays * 86_400_000;
   const lastOn = new Map<string, number>();
   for (const row of view.byKey.values()) if (row.state === 'planned') { const key = `${row.targetId}|${row.wpPostId}`; lastOn.set(key, Math.max(lastOn.get(key) ?? 0, row.slotAt.getTime())); }
+  const best = new Map<string, number>();
+  for (const o of outcomes) best.set(o.wpPostId, Math.max(best.get(o.wpPostId) ?? 0, o.relative));
+  // Ranked among the hits whose rest is over on the Page where they were hits (2026-11-29): the 30 biggest multiples were
+  // mostly November posts still resting, so the list held almost nothing that could come back.
+  const rested = new Map<string, number>();
+  for (const o of outcomes) if ((lastOn.get(`${o.targetId}|${o.wpPostId}`) ?? 0) < cutoff) rested.set(o.wpPostId, Math.max(rested.get(o.wpPostId) ?? 0, o.relative));
+  const ranked = [...rested].filter(([, rel]) => rel >= 1.3).sort((a, b) => b[1] - a[1]);
+  const winnerIds = pilot.evergreen.enabled && pilot.evergreen.share > 0 ? ranked.slice(0, Math.max(1, Math.ceil(best.size / 10))).slice(0, 30).map(([id]) => id) : [];
+  const winners = winnerIds.length ? usable(await readCandidates(ctx.db, settings, source, config, winnerIds, now, writer).catch(() => [])) : [];
   const blocked = new Map([...view.blocked].map(([page, set]) => [page, new Set(set)]));
   for (const w of winners) for (const page of pages) {
     const last = lastOn.get(`${page.id}|${w.wpPostId}`);

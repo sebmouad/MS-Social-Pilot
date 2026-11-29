@@ -662,6 +662,8 @@ ads_management (owner asked to rework Ads like Meta Ads Manager first). The subm
   winners were allowed but scored like any similar recipe. `history` now takes, on the Page where a recipe was a hit,
   at least √(its multiple of usual) (`proven`, outcomes ≥ 1.3×; the owner's outside hits count as 5×). Festive share
   after the lead and pool changes: 30 Nov 9/65, 1 Dec 3/13 (was 10–16%).
+- Still 1 re-run 6 h later: the winners list (top 10% of outcomes, max 30) was ranked over all hits, mostly November
+  posts still in their 30-day rest. Now ranked only among hits rested on the Page where they were hits (`rested`).
 - Daily replan (`dailyReplan`, 17:00 Paris → `refreshPlanWithMemory`) judges by Page memory only; the planner's score
   also counts season, moments and AI ratings. 28 Nov (300 pool): summer leftovers became winter dishes, but « Œufs mimosa
   au saumon fumé » (86) became a Paris-Brest (63). Guard: a replacement scored below the original (`replacementWorse`)

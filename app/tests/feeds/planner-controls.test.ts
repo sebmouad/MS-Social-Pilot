@@ -248,6 +248,23 @@ test('autopilot: a past hit is preferred on the Page where it was a hit, on its 
   assert.equal(refilled?.wpPostId, 'r29');
 });
 
+test('autopilot: winners are the best of the hits that may come back now, not of all hits (2026-11-29)', async () => {
+  const old = new Date(now.getTime() - 90 * 86_400_000); const recent = new Date(now.getTime() - 5 * 86_400_000);
+  // r29: a 4× hit on pageA 90 days ago, rested. r28: a 10× hit on pageB 5 days ago, still resting. One winner fits the list.
+  const seed: LedgerRow[] = [...pages.map((page, i) => ({ id: `old${i}`, sourceId: 'src1', targetId: page.id, wpPostId: 'r29', slotAt: old, state: 'planned' as const, postId: `p${i}`, title: 'Recipe 29', permalink: null, reason: null, skipped: [], claimedAt: old })),
+    ...pages.map((page, i) => ({ id: `new${i}`, sourceId: 'src1', targetId: page.id, wpPostId: 'r28', slotAt: recent, state: 'planned' as const, postId: `q${i}`, title: 'Recipe 28', permalink: null, reason: null, skipped: [], claimedAt: recent }))];
+  const first = harness(seed, { scoring: fakeScoring() });
+  await planSource({ settings: settings(), ports: first.ports, db: first.db as never, budget: { left: 50 }, now }, source({ horizonDays: 5 }), auth);
+  const freed = first.ledger.filter(row => row.slotAt.getTime() > now.getTime() && row.state === 'planned' && row.targetId === 'pageA').at(-1)!;
+  const later = first.ledger.map(row => row === freed ? { ...row, state: 'failed' as const, postId: null, reason: 'cancelled' } : row);
+  const outcomes: Outcome[] = [{ targetId: 'pageB', wpPostId: 'r28', title: 'Recipe 28', slotAt: recent, relative: 10 }, { targetId: 'pageA', wpPostId: 'r29', title: 'Recipe 29', slotAt: old, relative: 4 },
+    ...Array.from({ length: 8 }, (_, i) => ({ targetId: 'pageA', wpPostId: `x${i}`, title: `Other ${i}`, slotAt: old, relative: 1 }))];
+  const second = harness(later, { scoring: fakeScoring({}, outcomes) });
+  await planSource({ settings: settings(), ports: second.ports, db: second.db as never, budget: { left: 50 }, now }, source({ horizonDays: 5 }), auth);
+  const refilled = second.ledger.find(row => row.claimedAt === now && row.targetId === freed.targetId && row.slotAt.getTime() === freed.slotAt.getTime() && row.state !== 'failed');
+  assert.equal(refilled?.wpPostId, 'r29');
+});
+
 test('autopilot: every channel gets its own AI caption in its voice, and the comment waits 2 minutes', async () => {
   const prompts: string[] = [];
   const h = harness([], { captions: async (system, prompt) => { prompts.push(system); const page = /« (.*?) »/.exec(system)?.[1]; return `Envie de ${prompt.split('\n')[0]!.slice(8)} ? ${page} 😋 Et vous, vous la faites comment ?`; } });
