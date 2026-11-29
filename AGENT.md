@@ -658,6 +658,10 @@ ads_management (owner asked to rework Ads like Meta Ads Manager first). The subm
   every hourly run of 1–4 slots, so past hits (app winners and the owner's outside hits) came back only in big runs. Now
   floor((queued future posts + this run) × share) − winners already queued. RF 17–27 Nov at 24 h: re-runs of hits median
   22.5k (12 posts), first-time recipes 9.9k (45).
+- Past hits scored on their own result (29 Nov): with the queue-wide share, still 1 of 131 queued posts was a re-run:
+  winners were allowed but scored like any similar recipe. `history` now takes, on the Page where a recipe was a hit,
+  at least √(its multiple of usual) (`proven`, outcomes ≥ 1.3×; the owner's outside hits count as 5×). Festive share
+  after the lead and pool changes: 30 Nov 9/65, 1 Dec 3/13 (was 10–16%).
 - Daily replan (`dailyReplan`, 17:00 Paris → `refreshPlanWithMemory`) judges by Page memory only; the planner's score
   also counts season, moments and AI ratings. 28 Nov (300 pool): summer leftovers became winter dishes, but « Œufs mimosa
   au saumon fumé » (86) became a Paris-Brest (63). Guard: a replacement scored below the original (`replacementWorse`)

@@ -171,6 +171,7 @@ export function closestVariant<R extends { id: string; title: string }>(title: s
 }
 /** An outside post is a hit to bring back from this many people reached (and 5× its Page's usual). */
 export const OUTSIDE_HIT_REACH = 50_000;
+const OUTSIDE_HIT_RELATIVE = 5;
 const titleCache = new Map<string, { id: string | null; at: number }>();
 /**
  * The site's recipe whose title is exactly this one (accents, case and punctuation aside), else its closest variant, by
@@ -313,10 +314,17 @@ async function prepareChoosing(ctx: Ctx, source: SourceRow, config: PlanConfig, 
   }
   // What the biggest hits share counts on every Page (2026-11-19, owner's choice), on top of each Page's own memory.
   const hits = hitWords(await import('./wordpress-memory').then(m => m.hitPosts(pages.map(page => page.id), now)).catch(() => []));
+  // A recipe that was a hit on a Page counts there on its own result, damped (2026-11-29): past hits were allowed back
+  // but scored like any similar recipe, so 1 of 131 queued posts was a re-run. On RF a re-run reached about 2.3× a
+  // first-time recipe (17–27 Nov) where the originals were 5–15× usual: √(its multiple).
+  const proven = new Map<string, number>();
+  for (const o of outcomes) if (o.relative >= 1.3) { const key = `${o.targetId}|${recipeTitleKey(o.title)}`; proven.set(key, Math.max(proven.get(key) ?? 0, o.relative)); }
   const history = (targetId: string | null, title: string, kind: RecipeKind | null, slotAt: Date | null) => {
     const own = (model && targetId && memories.has(targetId) ? model.contentValue(targetId, title, kind, slotAt, config.timezone) : null) ?? recent(targetId, title);
     const boost = hitBoost(hits, title);
-    return own === null ? (boost > 1 ? boost : null) : own * boost;
+    const value = own === null ? (boost > 1 ? boost : null) : own * boost;
+    const past = targetId ? proven.get(`${targetId}|${recipeTitleKey(title)}`) : undefined;
+    return past === undefined ? value : Math.max(value ?? 1, Math.sqrt(past));
   };
   // Testing ground (2026-11-21, owner's choice): every Page but the two with the biggest usual reach explores new dish
   // families; a winner there moves up to the big Pages through the radar (wordpress-radar.ts spreadTargets).
@@ -349,6 +357,8 @@ async function prepareChoosing(ctx: Ctx, source: SourceRow, config: PlanConfig, 
       const [pageId, id] = key.split('|') as [string, string];
       const w = winners.find(item => item.wpPostId === id); const last = lastOn.get(key);
       if (w && (last === undefined || last < cutoff)) { blocked.get(pageId)?.delete(id); blocked.get(pageId)?.delete(recipeTitleKey(w.title)); }
+      // The owner's hits are at least 50,000 people and about 5× their Page's usual.
+      if (w) { const at = `${pageId}|${recipeTitleKey(w.title)}`; proven.set(at, Math.max(proven.get(at) ?? 0, OUTSIDE_HIT_RELATIVE)); }
     }
   }
   // The share counts the whole queue, not one run (2026-11-28): an hourly run fills 1–4 slots, so floor(4 × 20 %) was 0
