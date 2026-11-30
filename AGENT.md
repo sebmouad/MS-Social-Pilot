@@ -668,6 +668,14 @@ ads_management (owner asked to rework Ads like Meta Ads Manager first). The subm
 - Slot order (`orderNeeds`, `pageSize` from each memory's usual reach): bigger Pages choose first, then strongest hours,
   then time. Recipes are distinct across Pages, so the first to choose takes the best; RF (~10k a post) had no priority
   over Pages at ~30 and got e.g. a goulash scored 40 on 1 Dec.
+- CPE title-only verdict (30 Nov, reach at 24 h, app posts): 21–24 Nov median 313–360, but 25–26 Nov (still written
+  captions) already 137–157; title-only 27–29 Nov 143–191. No measurable change; written-caption controls flat (×0.96–1.08).
+  Owner (form, 30 Nov): « Switch all 7 » → captionTitle on Cuisine Qui Réunit, La Cuisine Décontractée, La Cuisine
+  Ensoleillée, Nos Recettes Généreuses, Les Recettes Complices, La Cuisine Tranquille, Plaisirs en Cuisine (safe save
+  15:5x UTC; only those 7 keys changed; learned data kept). Every Page is now title-only; queued posts retitled 20 a run.
+- Open (30 Nov): RF still has a few low picks planned after the Page-order change (1 Dec 18:35 « Poêlée de poulet aux
+  poivrons » 26; 30 Nov 09:35 fruit salad 33 and 1 Dec 09:35 goulash 40 came from the 29 Nov replan or earlier). Cause
+  not found from outside (variety needs consecutive kinds; neighbours do not force it). Watch 2–3 Dec RF slots.
 - Daily replan (`dailyReplan`, 17:00 Paris → `refreshPlanWithMemory`) judges by Page memory only; the planner's score
   also counts season, moments and AI ratings. 28 Nov (300 pool): summer leftovers became winter dishes, but « Œufs mimosa
   au saumon fumé » (86) became a Paris-Brest (63). Guard: a replacement scored below the original (`replacementWorse`)
