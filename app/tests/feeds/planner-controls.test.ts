@@ -153,6 +153,17 @@ test('planner: new times never double a day that is already planned', async () =
   assert.ok(before > 0);
 });
 
+test('planner: a Page given many close times fills a day already planned (100 a day, 2026-11-30)', async () => {
+  const first = harness();
+  await planSource({ settings: settings(), ports: first.ports, db: first.db as never, budget: { left: 50 }, now }, source(), auth);
+  assert.equal(first.created.filter(p => p.targetId === 'pageA').length, 2);
+  // 11:00 and 17:00 are planned; the Page now posts every 10 minutes from 11:00 to 11:50, and at 17:00.
+  const slots = ['11:00', '11:10', '11:20', '11:30', '11:40', '11:50', '17:00'];
+  const h = harness([...first.ledger]);
+  await planSource({ settings: settings(), ports: h.ports, db: h.db as never, budget: { left: 50 }, now }, source({ channels: { pageA: { slots } } }), auth);
+  assert.equal(h.created.filter(p => p.targetId === 'pageA').length, 5, 'the five new times join the day');
+});
+
 test('planner: a post that failed to publish is replaced by another recipe, published shortly', async () => {
   const first = harness();
   await planSource({ settings: settings(), ports: first.ports, db: first.db as never, budget: { left: 50 }, now }, source(), auth);

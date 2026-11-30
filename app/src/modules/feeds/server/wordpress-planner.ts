@@ -462,11 +462,23 @@ export async function planSource(ctx: Ctx, source: SourceRow, auth: FeedAuthoriz
     if (row.state === 'failed' && row.reason !== LEFT_EMPTY) continue;
     const key = dayKey(row.targetId, row.slotAt); held.set(key, [...(held.get(key) ?? []), row.slotAt.getTime()]);
   }
+  // A Page whose own times are closer than the autopilot gap (2026-11-30: Recettes - Faciles at 100 a day, 5–10 minutes
+  // apart) uses its own closest spacing, or a day already planned would get only one new post an hour.
+  const spacing = new Map<string, number>();
+  const gapOf = (targetId: string) => {
+    let ms = spacing.get(targetId);
+    if (ms === undefined) {
+      const minutes = of(targetId).slots.map(slot => Number(slot.slice(0, 2)) * 60 + Number(slot.slice(3, 5))).sort((a, b) => a - b);
+      const closest = Math.min(...minutes.slice(1).map((m, i) => m - minutes[i]!));
+      ms = Math.min(gapMs, Number.isFinite(closest) && closest > 0 ? closest * 60_000 : gapMs); spacing.set(targetId, ms);
+    }
+    return ms;
+  };
   const fitting = pairs.filter(({ slotAt, page }) => {
     if (view.byKey.has(slotKey(page.id, slotAt))) return true;
     const key = dayKey(page.id, slotAt); const day = held.get(key);
     if (!day?.length) return true;
-    if (day.some(at => Math.abs(at - slotAt.getTime()) < gapMs) || day.length >= of(page.id).slots.length) return false;
+    if (day.some(at => Math.abs(at - slotAt.getTime()) < gapOf(page.id)) || day.length >= of(page.id).slots.length) return false;
     day.push(slotAt.getTime()); return true;
   });
   pairs.splice(0, pairs.length, ...fitting);
