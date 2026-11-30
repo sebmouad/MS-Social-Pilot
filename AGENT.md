@@ -698,8 +698,13 @@ ads_management (owner asked to rework Ads like Meta Ads Manager first). The subm
   recipes when low, the owner stops posting by hand). `SLOTS_MAX` 24 → 144 (597c5d7). RF channel slots 08:35/10:35/13:35/
   16:35/19:35 → 100 times 07:00–22:55 Paris on 5-minute marks (safe save 22:54 UTC, only that key). Pool then: 2,918
   eligible per Page (lower bound, scan stopped at 5,000), 18 days at ~162 posts a day over all Pages. Breathe cannot delay
-  with 10-minute gaps (needs 30 min before the following post). Re-post when low (< 7 days left, recipes posted > 60
-  days ago, best first) is not built yet: scheduled for 3 Dec. Baseline RF 22–29 Nov at 24 h: app median 8,667 (40),
+  with 10-minute gaps (needs 30 min before the following post). Same-day gap: a day already planned took new times only
+  60 min from its posts (1–2 Dec would get ~16); now min(autopilot gap, the Page's own closest spacing) (23b4705).
+  Re-post when low (owner's form): `ports.daysLeft` (pool health, full scan at most every 6 h per process) → Pages with
+  daysLeft < `healing.warnDays` (7) get `allowReposts` in `supplyLedgerView`: their own posts (app rows with a post, and
+  the owner's outside posts) older than `REPOST_AFTER_DAYS` (60) are unblocked for that Page only, unless any Page used
+  the recipe since; slot failures stay blocked. Score (own past result, `proven`) puts the best first. The pool card
+  still shows the days left without re-posts. Newest-posts reach read checked live 23:15 UTC: all 15 due posts read. Baseline RF 22–29 Nov at 24 h: app median 8,667 (40),
   outside 8,783 (41); day totals of posts at 24 h 60k–328k.
 - Not levers on RF (28 Nov, checked so they are not re-tested): posting hour (Oct–mid-Nov, 280 posts, lifetime median
   18–37k at every hour 08–21 h; the weak 13–14 h of 17–27 Nov, 6.1k on 12 posts, was noise) and volume (6–7 posts a day

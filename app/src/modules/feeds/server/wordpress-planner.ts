@@ -40,12 +40,25 @@ export type PlannerPorts = {
   captions?: { write(actor: FeedActor, system: string, prompt: string): Promise<string>; recent?(sourceId: string, limit: number): Promise<string[]> };
   /** Generated photos for weak recipe photos (2026-11-19, ./wordpress-photos.ts); off without it. */
   generatePhotos?: boolean;
+  /** Days of recipes each Page has left (2026-11-30), for re-posting when low; off without it. */
+  daysLeft?(settings: WordpressSettings, ports: PlannerPorts, db: WpDb, source: SourceRow, now: Date): Promise<ReadonlyMap<string, number | null>>;
 };
 export type PlannedPostInput = { message: string; firstComment: string; targetIds: string[]; scheduledAt: Date; media: Array<{ kind: 'image'; url: string; altText: string }>; firstCommentDelayMinutes: number };
 
+const daysLeftCache = new Map<string, { at: number; days: ReadonlyMap<string, number | null> }>();
+const DAYS_LEFT_EVERY_MS = 6 * 3_600_000;
 export function defaultPlannerPorts(net: FetchDeps = defaultFetchDeps()): PlannerPorts {
   return {
     generatePhotos: true,
+    // The full library scan behind it runs at most every 6 hours per source (in this process).
+    async daysLeft(settings, ports, db, source, now) {
+      const hit = daysLeftCache.get(source.id);
+      if (hit && now.getTime() - hit.at >= 0 && now.getTime() - hit.at < DAYS_LEFT_EVERY_MS) return hit.days;
+      const { computePoolHealth } = await import('./wordpress-pool');
+      const health = await computePoolHealth({ settings, ports, db, source, now });
+      const days = new Map(health.pages.map(page => [page.targetId, page.daysLeft]));
+      daysLeftCache.set(source.id, { at: now.getTime(), days }); return days;
+    },
     openDb: settings => openWordpressDb(settings),
     async validateTarget(actor, targetId) {
       const { validateTargets } = await import('@/modules/publishing/server/lifecycle');
@@ -239,7 +252,7 @@ export function ledgerView(rows: readonly LedgerRow[], now: Date, reuse?: { enab
 }
 
 /** Read all retained recipe history: an old scheduled/unknown outcome is never silently made reusable. */
-export async function supplyLedgerView(settings: WordpressSettings, ports: PlannerPorts, source: SourceRow, now: Date): Promise<LedgerView> {
+export async function supplyLedgerView(settings: WordpressSettings, ports: PlannerPorts, source: SourceRow, now: Date, repost?: Repost): Promise<LedgerView> {
   const config = configOf(settings, source);
   const rows = await ports.store.ledgerSince(source.id, new Date(0));
   const policy = { enabled: settings.reuse.enabled, cooldownDays: Math.max(settings.reuse.cooldownDays, config.cooldownDays) };
@@ -253,16 +266,49 @@ export async function supplyLedgerView(settings: WordpressSettings, ports: Plann
     for (const page of pages) { view.blocked.set(page.id, blocked); view.reused.set(page.id, reused); }
   }
   // A recipe the Page already got from another tool (its caption is the title) is not planned there again (2026-11-21).
-  if (ports.store.outsideTitles) {
-    const pages = await ports.store.pages(source, settings.targetTypes, settings.maxTargets);
-    const outside = await ports.store.outsideTitles(pages.map(page => page.id), new Date(now.getTime() - config.cooldownDays * 86_400_000));
-    for (const { targetId, title } of outside) {
-      const key = recipeTitleKey(title); if (key === 'title:') continue;
-      // With distinct recipes across Pages, every Page shares one set: the recipe is then kept off all of them.
-      const set = view.blocked.get(targetId) ?? new Set<string>(); set.add(key); view.blocked.set(targetId, set);
-    }
+  const outside = ports.store.outsideTitles
+    ? await ports.store.outsideTitles((await ports.store.pages(source, settings.targetTypes, settings.maxTargets)).map(page => page.id), new Date(now.getTime() - config.cooldownDays * 86_400_000))
+    : [];
+  for (const { targetId, title } of outside) {
+    const key = recipeTitleKey(title); if (key === 'title:') continue;
+    // With distinct recipes across Pages, every Page shares one set: the recipe is then kept off all of them.
+    const set = view.blocked.get(targetId) ?? new Set<string>(); set.add(key); view.blocked.set(targetId, set);
   }
+  if (repost?.pages.size) allowReposts(view, rows, outside, repost, now);
   return view;
+}
+
+/**
+ * Re-posting when recipes run low (2026-11-30, owner's choice by form): a Page with fewer than `warnDays` of recipes left
+ * may post again a recipe it posted itself (the autopilot or another tool) more than `afterDays` ago, when no Page has
+ * used it since. Its score (its own past result counts) puts the best first. Other Pages keep their blocks.
+ */
+export type Repost = { pages: ReadonlySet<string>; afterDays: number };
+export const REPOST_AFTER_DAYS = 60;
+function allowReposts(view: LedgerView, rows: readonly LedgerRow[], outside: ReadonlyArray<{ targetId: string; title: string; at?: Date }>, repost: Repost, now: Date) {
+  const cutoff = now.getTime() - repost.afterDays * MS_DAY;
+  const lastUse = new Map<string, number>(); const own = new Map<string, Set<string>>();
+  const note = (targetId: string, keys: readonly string[], at: number, posted: boolean) => {
+    for (const key of keys) {
+      lastUse.set(key, Math.max(lastUse.get(key) ?? -Infinity, at));
+      if (posted && repost.pages.has(targetId)) { const set = own.get(targetId) ?? new Set<string>(); set.add(key); own.set(targetId, set); }
+    }
+  };
+  for (const row of rows) {
+    if (row.state === 'failed') continue;
+    const at = row.slotAt.getTime();
+    note(row.targetId, [row.wpPostId, ...(row.title ? [recipeTitleKey(row.title)] : [])], at, Boolean(row.postId) && at < now.getTime());
+  }
+  // An outside post without a date is treated as recent: it stays blocked.
+  for (const { targetId, title, at } of outside) { const key = recipeTitleKey(title); if (key !== 'title:') note(targetId, [key], at?.getTime() ?? now.getTime(), true); }
+  for (const pageId of repost.pages) {
+    const mine = own.get(pageId); if (!mine?.size) continue;
+    const set = new Set(view.blocked.get(pageId) ?? []);
+    for (const key of mine) if ((lastUse.get(key) ?? Infinity) < cutoff) set.delete(key);
+    // A recipe that failed for one of this Page's slots stays away from it.
+    for (const row of rows) if (row.targetId === pageId) for (const id of row.skipped) set.add(id);
+    view.blocked.set(pageId, set);
+  }
 }
 
 /* ----- one source ----- */
@@ -452,7 +498,11 @@ export async function planSource(ctx: Ctx, source: SourceRow, auth: FeedAuthoriz
     if (page && !of(page.id).paused) pairs.push({ slotAt: new Date(Number(ms)), page });
   }
   pairs.sort((a, b) => a.slotAt.getTime() - b.slotAt.getTime() || (pageOrder.get(a.page.id) ?? 0) - (pageOrder.get(b.page.id) ?? 0));
-  const view = await supplyLedgerView(settings, ports, source, now);
+  // Re-posting when recipes run low (owner's choice, 2026-11-30): see allowReposts.
+  const warnDays = autopilotOf(config.autopilot).healing.warnDays;
+  const left = ports.daysLeft ? await ports.daysLeft(settings, ports, ctx.db, source, now).catch(() => null) : null;
+  const low = new Set([...(left ?? [])].filter(([, days]) => days !== null && days < warnDays).map(([id]) => id));
+  const view = await supplyLedgerView(settings, ports, source, now, low.size ? { pages: low, afterDays: REPOST_AFTER_DAYS } : undefined);
   // Times changed (by a member or the autopilot) never double a day already planned (2026-11-16): a new time joins
   // that day only when it is at least the autopilot gap away from its posts and the day still has room.
   const gapMs = autopilotOf(config.autopilot).bestTimes.gapMinutes * 60_000;

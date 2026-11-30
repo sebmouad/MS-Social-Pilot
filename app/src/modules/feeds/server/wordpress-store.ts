@@ -27,7 +27,7 @@ export interface RecipeStore {
   /** Upcoming planned slots whose post a member moved back to draft are released (2026-11-19); optional for test stores. */
   releaseDrafted?(sourceId: string, now: Date): Promise<number>;
   /** First lines of the Pages' posts published outside this app since `from` (2026-11-21); optional for test stores. */
-  outsideTitles?(pageIds: readonly string[], from: Date): Promise<Array<{ targetId: string; title: string }>>;
+  outsideTitles?(pageIds: readonly string[], from: Date): Promise<Array<{ targetId: string; title: string; at?: Date }>>;
   /** The biggest posts made outside this app before `before` (2026-11-22): at least `minReach` and 5× their Page's usual. */
   outsideHits?(pageIds: readonly string[], before: Date, minReach: number, limit: number): Promise<Array<{ targetId: string; title: string; reach: number }>>;
   claim(input: ClaimInput): Promise<string | null>;
@@ -107,7 +107,7 @@ export const prismaRecipeStore: RecipeStore = {
     if (!pageIds.length) return [];
     // Another tool posting on the same Page (2026-11-21: on Recettes - Faciles its captions are the recipe's title) must
     // not be followed by the autopilot posting the same recipe again.
-    return prisma.$queryRaw<Array<{ targetId: string; title: string }>>`SELECT ep."targetId", split_part(ep.message, E'\n', 1) AS title FROM external_posts ep
+    return prisma.$queryRaw<Array<{ targetId: string; title: string; at: Date }>>`SELECT ep."targetId", split_part(ep.message, E'\n', 1) AS title, ep."createdTime" AS at FROM external_posts ep
       WHERE ep."targetId" = ANY(${[...pageIds]}::text[]) AND ep."createdTime" > ${from} AND ep.message IS NOT NULL
         AND NOT EXISTS (SELECT 1 FROM post_targets pt WHERE pt."targetId" = ep."targetId" AND pt."remotePostId" = ep."remoteId")`.catch(() => []);
   },
