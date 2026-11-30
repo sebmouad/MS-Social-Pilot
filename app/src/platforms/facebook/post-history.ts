@@ -12,6 +12,9 @@ const number = (v: unknown): number | null => (typeof v === 'number' || typeof v
 const aliases: Record<string, string> = { post_impressions: 'impressions', post_impressions_unique: 'reach', post_engaged_users: 'engagement', post_clicks: 'clicks', post_video_views: 'video_views', post_video_view_time: 'video_watch_time' };
 /** Posts enriched concurrently per feed page; serial reads never fit the provider window on active Pages. */
 const HISTORY_POST_LANES = 4;
+/** The newest posts read every run: up to 30 h old (the 24 h reading's window ends at 30 h), at most this many batches. */
+const HEAD_HOURS = 31;
+const HEAD_PAGES = 4;
 
 /** Bounded parallel map that preserves input order; the first rejection wins. */
 async function mapPool<T, R>(items: readonly T[], lanes: number, run: (item: T) => Promise<R>): Promise<R[]> {
@@ -99,6 +102,32 @@ export function createFacebookPostHistory(config: FacebookConfig, policyInput: z
     const failures: string[] = [];
     const seen = new Set<string>();
     let cutShort = false;
+    // Newest posts first, every run (2026-11-30): the walk reads 2 batches an hour through a year of posts, so on a Page
+    // posting ~250 a day (owner's Recettes - Faciles test) a post would wait many hours for its turn and miss its 3 h and
+    // 24 h reach readings. Posts now due a reading (or young enough for the radar) are read here; the walk skips them.
+    const read = new Set<string>();
+    let headAfter: string | null = null;
+    try { for (let i = 0; i < HEAD_PAGES && !signal?.aborted; i++) {
+      const batch = await page(`${encodeURIComponent(pageId)}/${policy.edge}`, token, { fields: [...new Set(['id', 'created_time', ...(policy.edge === 'feed' ? ['from'] : []), ...policy.fields])].join(','), limit: String(config.pageSize), since: String(Math.floor((now.getTime() - HEAD_HOURS * 3_600_000) / 1000)), until: String(Math.floor(now.getTime() / 1000)), ...(headAfter ? { after: headAfter } : {}) });
+      const due: Array<{ post: Record<string, unknown>; createdTime: Date }> = [];
+      let older = false;
+      for (const raw of batch.rows) {
+        const post = obj(raw); const createdTime = new Date(String(post.created_time));
+        if (typeof post.id !== 'string' || !Number.isFinite(createdTime.getTime())) continue;
+        const hours = (now.getTime() - createdTime.getTime()) / 3_600_000;
+        if (hours > HEAD_HOURS) { older = true; continue; }
+        if (policy.edge === 'feed' && obj(post.from).id !== pageId) continue;
+        if (hours <= 5 || hours >= 22) due.push({ post, createdTime });
+      }
+      for (const entry of await enrich(due)) if (entry) { posts.push(entry); read.add(entry.remoteId); }
+      if (older || !batch.after || signal?.aborted) break;
+      headAfter = batch.after;
+    } } catch (error) {
+      // The newest-posts read never stops the walk; the walk reads them later as before.
+      if (!signal?.aborted) failures.push(`recent posts (${error instanceof Error ? error.message.replace(/\s+/g, ' ').slice(0, 160) : 'refused'})`);
+    }
+    // A window spent on the newest posts keeps them; the walk continues next run from where it was.
+    if (signal?.aborted) return { posts, progress, failures: [...new Set(failures)], cutShort: true };
     for (let i = 0; i < policy.pageBudget; i++) {
       // A spent provider window used to discard every batch already read, so a large Page restarted from the same
       // cursor each sync and never got further (2026-11-15). Batches finished before the abort are kept: `progress`
@@ -117,6 +146,7 @@ export function createFacebookPostHistory(config: FacebookConfig, policyInput: z
         if (createdTime.getTime() < Date.parse(progress.since) || createdTime.getTime() > Date.parse(progress.until)) continue;
         // A feed can include visitor posts. Missing authorship is unknown, never Page-owned.
         if (policy.edge === 'feed' && obj(post.from).id !== pageId) continue;
+        if (read.has(post.id)) continue;
         due.push({ post, createdTime });
       }
       // Posts finished before the window ran out are kept even inside an unfinished batch; the cursor stays on that

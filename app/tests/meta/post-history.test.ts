@@ -70,3 +70,21 @@ test('post history: a metric Facebook fails with HTTP 500 is tried once more; a 
   assert.equal(calls.filter(call => call.endsWith(' post_clicks')).length, 1);
   assert.ok(result.failures.some(failure => failure.startsWith('post_clicks')));
 });
+
+// Newest posts first (2026-11-30): with a walk still deep in older posts, posts due a 3 h or 24 h reading are read
+// every run; posts between those ages wait for the walk, and the walk does not read a post twice.
+test('post history: posts due a reach reading are read every run, even mid-walk', async () => {
+  const at = (hours: number) => new Date(now.getTime() - hours * 3_600_000).toISOString().replace('Z', '+0000');
+  const recent = [{ id: 'n1', created_time: at(1) }, { id: 'n3', created_time: at(3) }, { id: 'n12', created_time: at(12) }, { id: 'n25', created_time: at(25) }, { id: 'old', created_time: at(40) }];
+  const insights: string[] = [];
+  const graph = fakeGraph([
+    { path: /^\/page1\/published_posts$/, reply: (sent: Sent) => sent.query.after === 'deep' ? { data: [post('p9'), { id: 'n3', created_time: at(3) }] } : { data: recent } },
+    { path: /\/insights$/, reply: (sent: Sent) => { insights.push(sent.path); return { data: [] }; } },
+  ]);
+  const history = createFacebookPostHistory(facebookConfig, { ...policy, pageBudget: 1 }, graph.fetch);
+  const saved = { after: 'deep', since: '2026-10-16T12:00:00.000Z', until: now.toISOString(), complete: false };
+  const result = await history.collect('page-token', 'page1', now, saved);
+  assert.deepEqual(result.posts.map(item => item.remoteId).sort(), ['n1', 'n25', 'n3', 'p9']);
+  assert.equal(insights.filter(path => path === '/n3/insights').length, 1);
+  assert.equal(result.progress.complete, true);
+});

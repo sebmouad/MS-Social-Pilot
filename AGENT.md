@@ -688,6 +688,12 @@ ads_management (owner asked to rework Ads like Meta Ads Manager first). The subm
   Check after ~1 week: RF re-runs at 24 h vs first-time recipes.
 - Not a lever: spacing a dish family (30 Nov, 10 days of reach at 24 h, all Pages): a post 3 h after a same-family post on
   its Page reached 1.28× the Page's median (61 posts) vs 0.98× (281); at 6 h 1.13× vs 0.97×. No family spacing rule.
+- Owner's RF volume test (30 Nov): the owner posts ~10 posts an hour on RF themselves; the autopilot keeps its 5 slots
+  (form « Keep posting »). Measure owner and app posts apart (origins), reach at 3 h and 24 h, daily total vs 280–290k.
+  Newest posts read every run (`post-history.ts`, HEAD_HOURS 31, HEAD_PAGES 4): the hourly history walk reads 200 posts
+  a run through a year (`meta.postHistoryPolicy` lookbackDays 365, pageBudget 2, pageSize 100) and only then restarts at
+  the newest; at ~250 posts a day most posts would miss their 2–5 h and 22–30 h readings. Posts ≤ 5 h or 22–31 h old are
+  now read first each run (≤ 400 listed); the walk skips them; a failed read only adds a failure, never stops the walk.
 - Not levers on RF (28 Nov, checked so they are not re-tested): posting hour (Oct–mid-Nov, 280 posts, lifetime median
   18–37k at every hour 08–21 h; the weak 13–14 h of 17–27 Nov, 6.1k on 12 posts, was noise) and volume (6–7 posts a day
   10–14 Nov ≈ 290k a day; 9–12 a day 16–26 Nov ≈ 280k: per-post reach fell as posts doubled). Hits decide RF's reach.
