@@ -694,6 +694,13 @@ ads_management (owner asked to rework Ads like Meta Ads Manager first). The subm
   a run through a year (`meta.postHistoryPolicy` lookbackDays 365, pageBudget 2, pageSize 100) and only then restarts at
   the newest; at ~250 posts a day most posts would miss their 2–5 h and 22–30 h readings. Posts ≤ 5 h or 22–31 h old are
   now read first each run (≤ 400 listed); the walk skips them; a failed read only adds a failure, never stops the walk.
+- RF 100 a day by the autopilot (30 Nov, owner « Post 100 a day using social pilot »; form: 07:00–23:00, re-post old
+  recipes when low, the owner stops posting by hand). `SLOTS_MAX` 24 → 144 (597c5d7). RF channel slots 08:35/10:35/13:35/
+  16:35/19:35 → 100 times 07:00–22:55 Paris on 5-minute marks (safe save 22:54 UTC, only that key). Pool then: 2,918
+  eligible per Page (lower bound, scan stopped at 5,000), 18 days at ~162 posts a day over all Pages. Breathe cannot delay
+  with 10-minute gaps (needs 30 min before the following post). Re-post when low (< 7 days left, recipes posted > 60
+  days ago, best first) is not built yet: scheduled for 3 Dec. Baseline RF 22–29 Nov at 24 h: app median 8,667 (40),
+  outside 8,783 (41); day totals of posts at 24 h 60k–328k.
 - Not levers on RF (28 Nov, checked so they are not re-tested): posting hour (Oct–mid-Nov, 280 posts, lifetime median
   18–37k at every hour 08–21 h; the weak 13–14 h of 17–27 Nov, 6.1k on 12 posts, was noise) and volume (6–7 posts a day
   10–14 Nov ≈ 290k a day; 9–12 a day 16–26 Nov ≈ 280k: per-post reach fell as posts doubled). Hits decide RF's reach.
