@@ -51,7 +51,7 @@ export function AutopilotPanel({ open = false, value, timeZone, pages, busy, onC
           <label>{t('autopilotWinners')}<select value={pilot.evergreen.enabled ? pilot.evergreen.share : 0} onChange={e => { const v = Number(e.target.value); set({ evergreen: { ...pilot.evergreen, enabled: v > 0, share: v || pilot.evergreen.share } }); }}>
             {[0, 10, 20, 35].map(v => <option key={v} value={v}>{v ? t('autopilotUpTo', { share: v }) : t('autopilotVarietyOff')}</option>)}</select></label>
           <label>{t('autopilotCooldown')}<select value={pilot.evergreen.cooldownDays} onChange={e => set({ evergreen: { ...pilot.evergreen, cooldownDays: Number(e.target.value) } })}>
-            {[60, 90, 180].map(d => <option key={d} value={d}>{t('autopilotDays', { days: d })}</option>)}</select></label>
+            {[7, 14, 30, 60, 90, 180].map(d => <option key={d} value={d}>{t('autopilotDays', { days: d })}</option>)}</select></label>
         </div>
         <div className={styles.checkRow}>{(['holidays', 'season', 'weekday', 'weather'] as const).map(rule => <label key={rule} className={styles.inline}><input type="checkbox" checked={pilot.moments.rules.includes(rule)}
           onChange={e => set({ moments: { ...pilot.moments, rules: e.target.checked ? [...pilot.moments.rules, rule] : pilot.moments.rules.filter(r => r !== rule) } })} /> {t(`autopilotRule_${rule}`)}</label>)}</div>

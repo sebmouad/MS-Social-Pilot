@@ -680,6 +680,14 @@ ads_management (owner asked to rework Ads like Meta Ads Manager first). The subm
   also counts season, moments and AI ratings. 28 Nov (300 pool): summer leftovers became winter dishes, but « Œufs mimosa
   au saumon fumé » (86) became a Paris-Brest (63). Guard: a replacement scored below the original (`replacementWorse`)
   is undone with the 'choose' action (forced slots bypass blocked/skipped); counted as kept, not logged.
+- Hit wait 30 → 7 days (30 Nov, owner's form « 7 days »; `autopilot.evergreen.cooldownDays`, safe save, only that key
+  changed). Evidence (lifetime reach, posts 27 Sep–25 Nov, same-title repeats on a Page, relative to the Page's ±7-day
+  median): hits (≥1.3×) re-posted within 15 days, 8 (7 on RF, mostly the owner's re-posts), second post median ~4.5×
+  usual, 6 of 8 still ≥1.3×; at 4–8 days 10.3×, 7.7×, 4.3×, 0.75×. The re-run share cap (20% of the queue) is unchanged.
+  The Autopilot panel's hit-wait list gained 7/14/30 (it offered 60/90/180 only and could not show the live value).
+  Check after ~1 week: RF re-runs at 24 h vs first-time recipes.
+- Not a lever: spacing a dish family (30 Nov, 10 days of reach at 24 h, all Pages): a post 3 h after a same-family post on
+  its Page reached 1.28× the Page's median (61 posts) vs 0.98× (281); at 6 h 1.13× vs 0.97×. No family spacing rule.
 - Not levers on RF (28 Nov, checked so they are not re-tested): posting hour (Oct–mid-Nov, 280 posts, lifetime median
   18–37k at every hour 08–21 h; the weak 13–14 h of 17–27 Nov, 6.1k on 12 posts, was noise) and volume (6–7 posts a day
   10–14 Nov ≈ 290k a day; 9–12 a day 16–26 Nov ≈ 280k: per-post reach fell as posts doubled). Hits decide RF's reach.
