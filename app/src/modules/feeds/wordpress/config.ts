@@ -37,7 +37,8 @@ const int = (range: { min: number; max: number }) => z.number().int().min(range.
 
 export const SLOT_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 export const META_KEY = /^[A-Za-z0-9_.:-]{1,191}$/;
-export const SLOTS_MAX = 24;
+/** Posting times a day per Page: 24 → 144 (2026-11-30, owner: « Post 100 a day » on Recettes - Faciles, one every ~10 min). */
+export const SLOTS_MAX = 144;
 export const slotsSchema = z.array(z.string().regex(SLOT_TIME, 'Use HH:MM.')).min(1).max(SLOTS_MAX);
 const sitePattern = z.string().max(2048).refine(v => v === '' || /^https:\/\/[^\s/?#]+(\/[^\s?#]*)?$/.test(v), 'Use an https address without a query.');
 const G = 'WordPress recipes';
