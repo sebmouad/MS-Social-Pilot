@@ -288,6 +288,14 @@ export async function refreshPlanWithMemory(actor: FeedActor, input: unknown, no
       const after = (await plansBetween(source.id, row.slotAt, new Date(row.slotAt.getTime() + 1))).find(other => other.targetId === row.targetId && other.state === 'planned');
       // The memory alone judged the original; the planner's score also counts season, moments and the AI's ratings. On
       // 28 Nov « Œufs mimosa au saumon fumé » (86) became a Paris-Brest (63): a replacement scored lower is undone.
+      // No replacement found in that run (1 Dec, 7 of ~30 swaps at 100 posts a day): the slot was filled by a later run
+      // with what was left (scores 26–68). The original goes back instead.
+      if (!after && row.wpPostIdForRating) {
+        try {
+          await changeRecipeSlotNow(actor, { planId: row.id, confirmation: replaceRecipeSlotConfirmation(row.id), action: 'choose', wpPostId: row.wpPostIdForRating });
+          out.kept++; continue;
+        } catch { /* the slot is left to the next planning run */ }
+      }
       if (after && row.wpPostIdForRating && replacementWorse(row.score, after.score)) {
         try {
           await changeRecipeSlotNow(actor, { planId: after.id, confirmation: replaceRecipeSlotConfirmation(after.id), action: 'choose', wpPostId: row.wpPostIdForRating });
