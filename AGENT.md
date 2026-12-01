@@ -716,6 +716,10 @@ ads_management (owner asked to rework Ads like Meta Ads Manager first). The subm
   (SQL checked on temp tables, including the later switch to the feed id). RF 100 a day, first morning (1 Dec
   06:00–08:15 UTC, 15 posts): reach at ~3 h 180–1,216, median ~235 (0.13× the 1,768 usual), sum ~5.4k vs ~3.6k for a
   usual morning window (about 2 posts); no publish refusals.
+- RF 100 a day, day 1 (1 Dec, read 21:40 UTC): 98 app + 5 outside posts; app at ~3 h median 422 (0.24× usual 1.8k),
+  mean 571; sum at 3 h 54.7k all origins vs 14k–40k (typ. ~19k) on 22–30 Nov; 3 posts > 2k at 3 h (max 4.1k). 85 of 88
+  due posts had a 3 h reading. Daily replan 16:00–16:35 UTC: ~30 swaps (25 on RF), no failures, some with no
+  replacement logged. Twin fix confirmed live (both strays gone, readings kept). 24 h read due 2 Dec 21:45 UTC.
 - Not levers on RF (28 Nov, checked so they are not re-tested): posting hour (Oct–mid-Nov, 280 posts, lifetime median
   18–37k at every hour 08–21 h; the weak 13–14 h of 17–27 Nov, 6.1k on 12 posts, was noise) and volume (6–7 posts a day
   10–14 Nov ≈ 290k a day; 9–12 a day 16–26 Nov ≈ 280k: per-post reach fell as posts doubled). Hits decide RF's reach.
