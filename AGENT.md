@@ -732,6 +732,9 @@ ads_management (owner asked to rework Ads like Meta Ads Manager first). The subm
   factor (hits + 8·base)/(n + 8)/base within 0.6–1.6, geometric mean over the title's known factors; Pages need ≥ 60
   posts and ≥ 3 hits. Multiplies `history` in the planner and the daily replan's value. Simulated on the 2–3 Dec RF
   queue: 64 of 203 under 0.8 (braised/cocotte dishes 0.6), 38 over 1.2 (feuilletés saumon, foie gras, en croûte 1.56–1.6).
+  Live check (23:33 UTC): new RF picks still 9 of 22 dead kinds, scored 43–51 (was 70–83): the newest 300 had too few good
+  kinds left at 144 a day. `POOL_MIN` 300 → 1,000. Supply reality: ~1/3 of the library is hit kinds (~1,000 of ~2,900
+  unused); at ~200 posts a day over all Pages they last about a week, then re-posts of proven hits matter most.
 - Not levers on RF (28 Nov, checked so they are not re-tested): posting hour (Oct–mid-Nov, 280 posts, lifetime median
   18–37k at every hour 08–21 h; the weak 13–14 h of 17–27 Nov, 6.1k on 12 posts, was noise) and volume (6–7 posts a day
   10–14 Nov ≈ 290k a day; 9–12 a day 16–26 Nov ≈ 280k: per-post reach fell as posts doubled). Hits decide RF's reach.

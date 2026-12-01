@@ -114,8 +114,12 @@ export type Scan = { candidates: Candidate[]; scanned: number; exhausted: boolea
  * or the scan limit is reached. Rows without a usable caption, image file, link or recipe are not candidates; with
  * `writer`, a post whose caption or recipe field is left empty is one when it has text for AI to write them from.
  */
-/** The fewest candidates a scoring run chooses from. */
-const POOL_MIN = 300;
+/**
+ * The fewest candidates a scoring run chooses from: 300 → 1,000 (2026-12-01). The count includes recipes already used
+ * elsewhere, and at 144 posts a day on Recettes - Faciles the newest 300 held few good kinds: after hit chance went live
+ * 9 of 22 new picks were still stews, poultry or lardons (scores 43–51). Older feuilletés, wraps and terrines are reachable.
+ */
+const POOL_MIN = 1000;
 
 export async function scanCandidates(db: WpDb, settings: WordpressSettings, source: Pick<SourceRow, 'siteUrl'>, config: PlanConfig, now: Date, enough: (candidates: Candidate[]) => boolean, writer = false): Promise<Scan> {
   const candidates: Candidate[] = [];
