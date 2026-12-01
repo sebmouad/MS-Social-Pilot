@@ -706,6 +706,13 @@ ads_management (owner asked to rework Ads like Meta Ads Manager first). The subm
   the recipe since; slot failures stay blocked. Score (own past result, `proven`) puts the best first. The pool card
   still shows the days left without re-posts. Newest-posts reach read checked live 23:15 UTC: all 15 due posts read. Baseline RF 22–29 Nov at 24 h: app median 8,667 (40),
   outside 8,783 (41); day totals of posts at 24 h 60k–328k.
+- Feed twins (1 Dec): an app post held on Facebook is stored by its photo id until `syncScheduledPostStatus` stores its
+  feed id; a Page sync in between files it as an outside post under « profileId_postId », and after the switch the next
+  sync adds the app's copy beside it, so the stray stayed (3 in 10 days, then 2 in one morning at 100 a day with the
+  newest-posts read). The sync now moves the stray's reach readings to the app's copy and deletes it (SQL checked on a
+  temp table). Until the switch the post still reads as outside for up to an hour. RF 100 a day, first morning (1 Dec
+  06:00–08:15 UTC, 15 posts): reach at ~3 h 180–1,216, median ~235 (0.13× the 1,768 usual), sum ~5.4k vs ~3.6k for a
+  usual morning window (about 2 posts); no publish refusals.
 - Not levers on RF (28 Nov, checked so they are not re-tested): posting hour (Oct–mid-Nov, 280 posts, lifetime median
   18–37k at every hour 08–21 h; the weak 13–14 h of 17–27 Nov, 6.1k on 12 posts, was noise) and volume (6–7 posts a day
   10–14 Nov ≈ 290k a day; 9–12 a day 16–26 Nov ≈ 280k: per-post reach fell as posts doubled). Hits decide RF's reach.

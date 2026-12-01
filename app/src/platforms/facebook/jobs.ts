@@ -347,11 +347,9 @@ export async function syncPageAnalytics(now = new Date(), retryLimit = 0, retryB
           if (history && JSON.stringify(await readHistoryCursor(tx, target) ?? null) === JSON.stringify(fetched.startCursor ?? null)) {
             // One post, two ids (2026-11-22): a Page with a new-style profile lists its posts as « profileId_postId » while
             // publishing returned « pageId_postId ». The app's id is kept, so the feed copy joins its post everywhere.
-            if (history.posts.length) {
-              const own = new Map((await tx.$queryRaw<Array<{ remotePostId: string }>>`SELECT "remotePostId" FROM post_targets WHERE "targetId" = ${target.id} AND "remotePostId" IS NOT NULL`)
-                .map(row => [postPart(row.remotePostId), row.remotePostId]));
-              for (const post of history.posts) post.remoteId = own.get(postPart(post.remoteId)) ?? post.remoteId;
-            }
+            const own = history.posts.length ? new Map((await tx.$queryRaw<Array<{ remotePostId: string }>>`SELECT "remotePostId" FROM post_targets WHERE "targetId" = ${target.id} AND "remotePostId" IS NOT NULL`)
+              .map(row => [postPart(row.remotePostId), row.remotePostId])) : new Map<string, string>();
+            for (const post of history.posts) post.remoteId = own.get(postPart(post.remoteId)) ?? post.remoteId;
             // Facebook's comment total includes the comment this app posted under its own post (the recipe); it is not audience engagement.
             const ownFirstComment = new Set((history.posts.length ? await tx.$queryRaw<Array<{ remotePostId: string }>>`SELECT "remotePostId" FROM post_targets WHERE "targetId" = ${target.id} AND "firstCommentId" IS NOT NULL AND "remotePostId" = ANY(${history.posts.map(post => post.remoteId)}::text[])` : []).map(row => row.remotePostId));
             for (const post of history.posts) {
@@ -366,6 +364,19 @@ export async function syncPageAnalytics(now = new Date(), retryLimit = 0, retryB
                 VALUES (${`fb_${randomUUID()}`}, ${target.id}, ${post.remoteId}, ${post.message}, ${post.permalink}, ${post.statusType}, ${post.pictureUrl}, ${post.createdTime}, ${JSON.stringify(post.insights)}::jsonb, ${now}, ${now}, ${at.reach3h}, ${at.reach24h})
                 ON CONFLICT ("targetId", "remoteId") DO UPDATE SET "remoteMissingAt" = NULL, "reach3h" = COALESCE(external_posts."reach3h", EXCLUDED."reach3h"), "reach24h" = COALESCE(external_posts."reach24h", EXCLUDED."reach24h"), message = EXCLUDED.message, permalink = EXCLUDED.permalink, "statusType" = EXCLUDED."statusType", "pictureUrl" = EXCLUDED."pictureUrl", "createdTime" = EXCLUDED."createdTime", insights = COALESCE(external_posts.insights, '{}'::jsonb) || EXCLUDED.insights, "insightsSyncedAt" = EXCLUDED."insightsSyncedAt", "fetchedAt" = EXCLUDED."fetchedAt"`;
               persistedCount++;
+            }
+            // A held photo is the app's under its photo id until the status job stores its feed id (2026-12-01): a sync in
+            // between files the live post as another tool's under the profile's id form, and once the app's id is known the
+            // next sync adds the app's copy beside it. 5 such pairs on 1 Dec at 100 posts a day: each read as an outside
+            // post (outside counts, outside hits, reach totals). The app's copy keeps the earlier readings; the stray goes.
+            const appIds = new Set(own.values());
+            const ownIds = history.posts.map(post => post.remoteId).filter(id => id.includes('_') && appIds.has(id));
+            if (ownIds.length) {
+              await tx.$executeRaw`UPDATE external_posts keep SET "reach3h" = COALESCE(keep."reach3h", twin."reach3h"), "reach24h" = COALESCE(keep."reach24h", twin."reach24h")
+                FROM external_posts twin WHERE keep."targetId" = ${target.id} AND twin."targetId" = ${target.id} AND keep."remoteId" = ANY(${ownIds}::text[])
+                  AND twin."remoteId" <> keep."remoteId" AND split_part(twin."remoteId", '_', 2) <> '' AND split_part(twin."remoteId", '_', 2) = split_part(keep."remoteId", '_', 2)`;
+              await tx.$executeRaw`DELETE FROM external_posts twin USING external_posts keep WHERE keep."targetId" = ${target.id} AND twin."targetId" = ${target.id} AND keep."remoteId" = ANY(${ownIds}::text[])
+                AND twin."remoteId" <> keep."remoteId" AND split_part(twin."remoteId", '_', 2) <> '' AND split_part(twin."remoteId", '_', 2) = split_part(keep."remoteId", '_', 2)`;
             }
             // Facebook's own time wins: a held post goes live on Facebook's schedule (on a 5-minute mark), not always the minute asked for.
             if (history.posts.length) await tx.$executeRaw`UPDATE post_targets pt SET "publishedAt" = ep."createdTime"
