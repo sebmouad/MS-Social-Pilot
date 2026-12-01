@@ -365,18 +365,18 @@ export async function syncPageAnalytics(now = new Date(), retryLimit = 0, retryB
                 ON CONFLICT ("targetId", "remoteId") DO UPDATE SET "remoteMissingAt" = NULL, "reach3h" = COALESCE(external_posts."reach3h", EXCLUDED."reach3h"), "reach24h" = COALESCE(external_posts."reach24h", EXCLUDED."reach24h"), message = EXCLUDED.message, permalink = EXCLUDED.permalink, "statusType" = EXCLUDED."statusType", "pictureUrl" = EXCLUDED."pictureUrl", "createdTime" = EXCLUDED."createdTime", insights = COALESCE(external_posts.insights, '{}'::jsonb) || EXCLUDED.insights, "insightsSyncedAt" = EXCLUDED."insightsSyncedAt", "fetchedAt" = EXCLUDED."fetchedAt"`;
               persistedCount++;
             }
-            // A held photo is the app's under its photo id until the status job stores its feed id (2026-12-01): a sync in
-            // between files the live post as another tool's under the profile's id form, and once the app's id is known the
-            // next sync adds the app's copy beside it. 5 such pairs on 1 Dec at 100 posts a day: each read as an outside
-            // post (outside counts, outside hits, reach totals). The app's copy keeps the earlier readings; the stray goes.
+            // A held photo is the app's under its bare photo id (2026-12-01): when it went live, the feed webhook stored it
+            // under « pageId_photoId » as another tool's post (it only matched two-part ids), and the sync then stored the
+            // app's copy beside it; the stray read as an outside post (outside counts, outside hits, reach totals). Two on
+            // the morning of 1 Dec at 100 posts a day. Strays of the app's posts read here go; the app's copy keeps readings.
             const appIds = new Set(own.values());
-            const ownIds = history.posts.map(post => post.remoteId).filter(id => id.includes('_') && appIds.has(id));
+            const ownIds = history.posts.map(post => post.remoteId).filter(id => appIds.has(id));
             if (ownIds.length) {
               await tx.$executeRaw`UPDATE external_posts keep SET "reach3h" = COALESCE(keep."reach3h", twin."reach3h"), "reach24h" = COALESCE(keep."reach24h", twin."reach24h")
                 FROM external_posts twin WHERE keep."targetId" = ${target.id} AND twin."targetId" = ${target.id} AND keep."remoteId" = ANY(${ownIds}::text[])
-                  AND twin."remoteId" <> keep."remoteId" AND split_part(twin."remoteId", '_', 2) <> '' AND split_part(twin."remoteId", '_', 2) = split_part(keep."remoteId", '_', 2)`;
+                  AND twin."remoteId" <> keep."remoteId" AND (CASE WHEN strpos(twin."remoteId", '_') > 0 THEN split_part(twin."remoteId", '_', 2) ELSE twin."remoteId" END) = (CASE WHEN strpos(keep."remoteId", '_') > 0 THEN split_part(keep."remoteId", '_', 2) ELSE keep."remoteId" END)`;
               await tx.$executeRaw`DELETE FROM external_posts twin USING external_posts keep WHERE keep."targetId" = ${target.id} AND twin."targetId" = ${target.id} AND keep."remoteId" = ANY(${ownIds}::text[])
-                AND twin."remoteId" <> keep."remoteId" AND split_part(twin."remoteId", '_', 2) <> '' AND split_part(twin."remoteId", '_', 2) = split_part(keep."remoteId", '_', 2)`;
+                AND twin."remoteId" <> keep."remoteId" AND (CASE WHEN strpos(twin."remoteId", '_') > 0 THEN split_part(twin."remoteId", '_', 2) ELSE twin."remoteId" END) = (CASE WHEN strpos(keep."remoteId", '_') > 0 THEN split_part(keep."remoteId", '_', 2) ELSE keep."remoteId" END)`;
             }
             // Facebook's own time wins: a held post goes live on Facebook's schedule (on a 5-minute mark), not always the minute asked for.
             if (history.posts.length) await tx.$executeRaw`UPDATE post_targets pt SET "publishedAt" = ep."createdTime"

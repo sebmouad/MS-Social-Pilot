@@ -709,8 +709,11 @@ ads_management (owner asked to rework Ads like Meta Ads Manager first). The subm
 - Feed twins (1 Dec): an app post held on Facebook is stored by its photo id until `syncScheduledPostStatus` stores its
   feed id; a Page sync in between files it as an outside post under « profileId_postId », and after the switch the next
   sync adds the app's copy beside it, so the stray stayed (3 in 10 days, then 2 in one morning at 100 a day with the
-  newest-posts read). The sync now moves the stray's reach readings to the app's copy and deletes it (SQL checked on a
-  temp table). Until the switch the post still reads as outside for up to an hour. RF 100 a day, first morning (1 Dec
+  newest-posts read). First fix (5812379) assumed the stray had the profile id form and missed: the stray is the feed
+  webhook's row « pageId_photoId » (`storeFeedPost` matched only two-part app ids, while a held photo is the app's under
+  its bare photo id), and the sync keeps the app's copy under the bare id. Now the webhook matches bare ids too, and the
+  sync merges any copy sharing the post part (bare or two-part, both directions) into the app's copy, keeping readings
+  (SQL checked on temp tables, including the later switch to the feed id). RF 100 a day, first morning (1 Dec
   06:00–08:15 UTC, 15 posts): reach at ~3 h 180–1,216, median ~235 (0.13× the 1,768 usual), sum ~5.4k vs ~3.6k for a
   usual morning window (about 2 posts); no publish refusals.
 - Not levers on RF (28 Nov, checked so they are not re-tested): posting hour (Oct–mid-Nov, 280 posts, lifetime median
