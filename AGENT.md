@@ -720,6 +720,10 @@ ads_management (owner asked to rework Ads like Meta Ads Manager first). The subm
   mean 571; sum at 3 h 54.7k all origins vs 14k–40k (typ. ~19k) on 22–30 Nov; 3 posts > 2k at 3 h (max 4.1k). 85 of 88
   due posts had a 3 h reading. Daily replan 16:00–16:35 UTC: ~30 swaps (25 on RF), no failures, some with no
   replacement logged. Twin fix confirmed live (both strays gone, readings kept). 24 h read due 2 Dec 21:45 UTC.
+- RF 100 → 144 a day (1 Dec 22:45 UTC, owner « Improve reach urgently », form « RF to 144 a day »): 144 times
+  07:00–22:55 Paris on 5-minute marks (safe save, only that key). Why: day 1 at 100 gave 57k at 3 h (104 posts) vs
+  16k–28k at 10 a day, reach per posting hour held through the day; the other 11 Pages total ~3.5k a day at 3 h. Supply
+  at ~204 posts a day over all Pages ≈ 14 days from 30 Nov's 2,918: re-posting (< 7 days left) should start ~8 Dec.
 - Not levers on RF (28 Nov, checked so they are not re-tested): posting hour (Oct–mid-Nov, 280 posts, lifetime median
   18–37k at every hour 08–21 h; the weak 13–14 h of 17–27 Nov, 6.1k on 12 posts, was noise) and volume (6–7 posts a day
   10–14 Nov ≈ 290k a day; 9–12 a day 16–26 Nov ≈ 280k: per-post reach fell as posts doubled). Hits decide RF's reach.
