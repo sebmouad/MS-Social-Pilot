@@ -269,6 +269,9 @@ export async function refreshPlanWithMemory(actor: FeedActor, input: unknown, no
   const { hitBoost, hitWords } = await import('../wordpress/memory');
   const hits = hitWords(await hitPosts(pages.map(page => page.id), now).catch(() => []));
   const proven = await provenHitRecipes(source.id, now).catch(() => new Set<string>());
+  // Each Page's own hit chance by dish kind (2026-12-01), as in the planner: queued posts of kinds that never hit there go.
+  const { hitChanceModel } = await import('../wordpress/memory');
+  const chance = hitChanceModel(await import('./wordpress-memory').then(m => m.pageReach(pages.map(page => page.id), now)).catch(() => []));
   const { changeRecipeSlotNow } = await import('./wordpress');
   const { replaceRecipeSlotConfirmation } = await import('../wordpress/recipe');
   const out = { examined: rows.length, replaced: 0, kept: 0, failed: 0, unknown: 0 };
@@ -281,7 +284,7 @@ export async function refreshPlanWithMemory(actor: FeedActor, input: unknown, no
     const content = model.contentValue(row.targetId, row.title, row.kind, row.slotAt, tz);
     const own = content === null ? null : content * (model.photoValue(row.targetId, rating?.traits ?? null) ?? 1);
     if (own === null) { out.unknown++; continue; }
-    const value = own * hitBoost(hits, row.title);
+    const value = own * hitBoost(hits, row.title) * (chance(row.targetId, row.title) ?? 1);
     if (value >= REPLACE_BELOW) { out.kept++; continue; }
     try {
       await changeRecipeSlotNow(actor, { planId: row.id, confirmation: replaceRecipeSlotConfirmation(row.id), action: 'replace' });

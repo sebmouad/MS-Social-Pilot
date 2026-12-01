@@ -327,3 +327,38 @@ export function hitBoost(words: ReadonlyMap<string, number>, title: string): num
   const matched = titleWords(title).reduce((sum, word) => sum + (words.get(word) ?? 0) / most, 0);
   return 1 + Math.min(1, matched / 2 + (matched > 0 ? 0.25 : 0));
 }
+
+/**
+ * Hit chance per Page (2026-12-01, owner: « Find better way to get viral content »). On Recettes - Faciles 36 of 353
+ * posts (Oct–Nov) passed 100k; wraps hit 40% of the time, feuilletés and gaufres 25%, terrines and smoked salmon ~18%,
+ * while stews, poultry and lardons never did (0 of 27, 9, 19). The memory and hit words only reward; nothing kept dead
+ * kinds out, and at 144 posts a day they were 23% of the queue. Each dish family and title word seen in at least
+ * HIT_MIN_SEEN of a Page's posts gets its share of hits (4× the Page's median) against the Page's own, damped toward it
+ * (HIT_PRIOR posts at the Page's rate) and kept within HIT_FLOOR–HIT_CEIL; a title takes the geometric mean of its known
+ * factors. A Page with fewer than HIT_MIN_POSTS posts or HIT_MIN_HITS hits gets none.
+ */
+export const HIT_MIN_SEEN = 8; export const HIT_PRIOR = 8; export const HIT_FLOOR = 0.6; export const HIT_CEIL = 1.6;
+export const HIT_MIN_POSTS = 60; export const HIT_MIN_HITS = 3; export const HIT_TIMES = 4;
+export function hitChanceModel(posts: ReadonlyArray<{ targetId: string; title: string; reach: number }>): (targetId: string | null, title: string) => number | null {
+  const byPage = new Map<string, Array<{ title: string; reach: number }>>();
+  for (const post of posts) if (post.reach > 0 && post.title.trim()) byPage.set(post.targetId, [...(byPage.get(post.targetId) ?? []), post]);
+  const factors = new Map<string, Map<string, number>>();
+  for (const [targetId, list] of byPage) {
+    if (list.length < HIT_MIN_POSTS) continue;
+    const sorted = list.map(post => post.reach).sort((a, b) => a - b);
+    const line = sorted[Math.floor(sorted.length / 2)]! * HIT_TIMES;
+    const hits = list.filter(post => post.reach >= line).length;
+    if (hits < HIT_MIN_HITS) continue;
+    const base = hits / list.length;
+    const seen = new Map<string, { n: number; hits: number }>();
+    for (const post of list) for (const key of featureKeys(post.title)) { const at = seen.get(key) ?? { n: 0, hits: 0 }; at.n++; if (post.reach >= line) at.hits++; seen.set(key, at); }
+    factors.set(targetId, new Map([...seen].filter(([, at]) => at.n >= HIT_MIN_SEEN)
+      .map(([key, at]) => [key, Math.min(HIT_CEIL, Math.max(HIT_FLOOR, (at.hits + HIT_PRIOR * base) / (at.n + HIT_PRIOR) / base))])));
+  }
+  return (targetId, title) => {
+    const page = targetId ? factors.get(targetId) : undefined; if (!page) return null;
+    const known = featureKeys(title).flatMap(key => { const f = page.get(key); return f === undefined ? [] : [f]; });
+    return known.length ? Math.exp(known.reduce((sum, f) => sum + Math.log(f), 0) / known.length) : null;
+  };
+}
+const featureKeys = (title: string) => [...new Set([...familiesOf(title).map(f => `fam:${f}`), ...titleWords(title).map(w => `w:${w}`)])];

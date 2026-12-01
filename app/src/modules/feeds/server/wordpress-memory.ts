@@ -121,6 +121,15 @@ export async function provenHitRecipes(sourceId: string, now: Date, minReach = 2
 }
 
 /** The biggest posts of the last 60 days on these Pages (app and outside posts), with their reach: what hits share (2026-11-19). */
+/** Each Page's posts of the last `days` that are at least 3 days old, with their reach so far (hit chance, 2026-12-01). */
+export async function pageReach(pageIds: readonly string[], now: Date, days = 120): Promise<Array<{ targetId: string; title: string; reach: number }>> {
+  if (!pageIds.length) return [];
+  const rows = await prisma.$queryRaw<Array<{ targetId: string; message: string | null; insights: unknown }>>`SELECT ep."targetId", ep.message, ep.insights FROM external_posts ep
+    WHERE ep."targetId" = ANY(${[...pageIds]}::text[]) AND ep.insights IS NOT NULL AND ep."remoteMissingAt" IS NULL
+      AND ep."createdTime" > ${new Date(now.getTime() - days * 86_400_000)} AND ep."createdTime" < ${new Date(now.getTime() - 3 * 86_400_000)}`;
+  return rows.flatMap(row => { const f = figures(row.insights); const text = (row.message ?? '').trim(); return f && text ? [{ targetId: row.targetId, title: (text.split(/\n|(?<=[.!?…])\s/)[0] ?? '').slice(0, 140), reach: f.reach }] : []; });
+}
+
 export async function hitPosts(pageIds: readonly string[], now: Date, limit = 30): Promise<Array<{ title: string; reach: number }>> {
   if (!pageIds.length) return [];
   const rows = await prisma.$queryRaw<Array<{ message: string | null; insights: unknown }>>`SELECT ep.message, ep.insights FROM external_posts ep

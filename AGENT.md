@@ -724,6 +724,14 @@ ads_management (owner asked to rework Ads like Meta Ads Manager first). The subm
   07:00–22:55 Paris on 5-minute marks (safe save, only that key). Why: day 1 at 100 gave 57k at 3 h (104 posts) vs
   16k–28k at 10 a day, reach per posting hour held through the day; the other 11 Pages total ~3.5k a day at 3 h. Supply
   at ~204 posts a day over all Pages ≈ 14 days from 30 Nov's 2,918: re-posting (< 7 days left) should start ~8 Dec.
+- Hit chance per Page (1 Dec, owner « Find better way to get viral content »): RF lifetime reach Oct–Nov, 353 posts,
+  36 over 100k (10%). Hit kinds: sandwich_wrap 40% (n 10), gaufre/feuilleté 25%, terrine/saumon fumé ~18% (median ~3×),
+  jambon_fromage 17% (n 81), tarte sucrée/fête 18%. Never a hit: mijoté 0/27, volaille 0/9, lardon 0/19, viande 0/10.
+  At 144 a day the RF queue (2–3 Dec) was 23% dead kinds, some scored 70–83. `hitChanceModel` (memory.ts) from
+  `pageReach` (external posts, 3–120 days old, reach so far): per family/word with ≥ 8 posts, hit = 4× the Page's median,
+  factor (hits + 8·base)/(n + 8)/base within 0.6–1.6, geometric mean over the title's known factors; Pages need ≥ 60
+  posts and ≥ 3 hits. Multiplies `history` in the planner and the daily replan's value. Simulated on the 2–3 Dec RF
+  queue: 64 of 203 under 0.8 (braised/cocotte dishes 0.6), 38 over 1.2 (feuilletés saumon, foie gras, en croûte 1.56–1.6).
 - Not levers on RF (28 Nov, checked so they are not re-tested): posting hour (Oct–mid-Nov, 280 posts, lifetime median
   18–37k at every hour 08–21 h; the weak 13–14 h of 17–27 Nov, 6.1k on 12 posts, was noise) and volume (6–7 posts a day
   10–14 Nov ≈ 290k a day; 9–12 a day 16–26 Nov ≈ 280k: per-post reach fell as posts doubled). Hits decide RF's reach.

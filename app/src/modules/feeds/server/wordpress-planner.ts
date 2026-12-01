@@ -8,7 +8,7 @@ import { PAGE_STATUS_EVERY_MS } from './wordpress-page-status';
 import { prismaScoringPorts, pageLearning, PHOTO_BATCH, PHOTO_VERSION, type ScoringPorts, type Rating } from './wordpress-scoring';
 import { makePicker } from './wordpress-pick';
 import { guessKind, titleWords, type RecipeKind } from '../wordpress/score';
-import { captionGuidance, hitBoost, hitWords, memoryModel, photoWeak } from '../wordpress/memory';
+import { captionGuidance, hitBoost, hitChanceModel, hitWords, memoryModel, photoWeak } from '../wordpress/memory';
 import { bestStyle, captionPrompt, cleanCaption, clicheIn, ctaFor, opensLike, postingMoment, styleFor, voiceFor, withCta, type HookStyle } from '../wordpress/caption';
 import { instantToWall } from '@/lib/calendar-dates';
 import { allocateRecipes, channelConfig, recipeTitleKey, buildImageUrl, buildPermalink, reportedPermalink, parseRecipe, renderComment, resolveConfig, slotInstants, type PlanConfig, type Recipe, type SlotNeed } from '../wordpress/recipe';
@@ -365,10 +365,13 @@ async function prepareChoosing(ctx: Ctx, source: SourceRow, config: PlanConfig, 
   // first-time recipe (17–27 Nov) where the originals were 5–15× usual: √(its multiple).
   const proven = new Map<string, number>();
   for (const o of outcomes) if (o.relative >= 1.3) { const key = `${o.targetId}|${recipeTitleKey(o.title)}`; proven.set(key, Math.max(proven.get(key) ?? 0, o.relative)); }
+  // Each Page's own hit chance by dish family and title word (2026-12-01, see hitChanceModel): dead kinds go down.
+  const chance = hitChanceModel(await import('./wordpress-memory').then(m => m.pageReach(pages.map(page => page.id), now)).catch(() => []));
   const history = (targetId: string | null, title: string, kind: RecipeKind | null, slotAt: Date | null) => {
     const own = (model && targetId && memories.has(targetId) ? model.contentValue(targetId, title, kind, slotAt, config.timezone) : null) ?? recent(targetId, title);
-    const boost = hitBoost(hits, title);
-    const value = own === null ? (boost > 1 ? boost : null) : own * boost;
+    const odds = chance(targetId, title);
+    const boost = hitBoost(hits, title) * (odds ?? 1);
+    const value = own === null ? (boost !== 1 ? boost : null) : own * boost;
     const past = targetId ? proven.get(`${targetId}|${recipeTitleKey(title)}`) : undefined;
     return past === undefined ? value : Math.max(value ?? 1, Math.sqrt(past));
   };
