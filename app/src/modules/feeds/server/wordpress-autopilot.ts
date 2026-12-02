@@ -10,7 +10,12 @@ import type { WordpressSettings } from './wordpress-settings';
 export type AutopilotPorts = {
   /** Published posts of these channels since `from`, with their stored results. */
   observations(channelIds: readonly string[], from: Date): Promise<Array<{ targetId: string; at: Date; insights: unknown }>>;
-  saveConfig(source: SourceRow, config: Record<string, unknown>): Promise<void>;
+  /**
+   * Save what the autopilot learned: these autopilot keys, and these channels' entries, merged into the config as it is
+   * now. A run reads the config at its start; writing the whole of it back undid an owner's save made during the run
+   * (2 Dec: Recettes - Faciles' 8 times went back to 144).
+   */
+  saveConfig(source: SourceRow, patch: { autopilot: Record<string, unknown>; channels?: Record<string, unknown> }): Promise<void>;
   /** Planned recipe slots since `from` whose post failed to publish. */
   failedPublications(sourceId: string, from: Date): Promise<Array<{ id: string; targetId: string; slotAt: Date; wpPostId: string; title: string; skipped: string[] }>>;
   /** Upcoming slots left uncertain by an interrupted run (claim expired, no post saved). */
@@ -26,8 +31,12 @@ export const prismaAutopilotPorts: AutopilotPorts = {
     return prisma.$queryRaw<Array<{ targetId: string; at: Date; insights: unknown }>>`SELECT "targetId", "createdTime" AS at, insights FROM external_posts
       WHERE "targetId" = ANY(${[...channelIds]}::text[]) AND "createdTime" >= ${from} AND insights IS NOT NULL`;
   },
-  async saveConfig(source, config) {
-    await prisma.$executeRaw`UPDATE wordpress_recipe_sources SET config = ${JSON.stringify(config)}::jsonb, "updatedAt" = NOW() WHERE id = ${source.id} AND "workspaceId" = ${source.workspaceId}`;
+  async saveConfig(source, patch) {
+    await prisma.$executeRaw`UPDATE wordpress_recipe_sources SET config = COALESCE(config, '{}'::jsonb)
+      || jsonb_build_object('autopilot', COALESCE(config->'autopilot', '{}'::jsonb) || ${JSON.stringify(patch.autopilot)}::jsonb)
+      || CASE WHEN ${patch.channels ? JSON.stringify(patch.channels) : null}::jsonb IS NULL THEN '{}'::jsonb
+         ELSE jsonb_build_object('channels', COALESCE(config->'channels', '{}'::jsonb) || ${patch.channels ? JSON.stringify(patch.channels) : null}::jsonb) END,
+      "updatedAt" = NOW() WHERE id = ${source.id} AND "workspaceId" = ${source.workspaceId}`;
   },
   async stranded(sourceId, from) {
     return prisma.$queryRaw<Array<{ id: string; workspaceId: string; targetId: string; slotAt: Date; claimedAt: Date; title: string; permalink: string | null }>>`SELECT id, "workspaceId", "targetId", "slotAt", "claimedAt", title, permalink FROM wordpress_recipe_plans
@@ -102,10 +111,12 @@ export async function learnBestTimes(settings: WordpressSettings, source: Source
     if (own?.autoTimes) { const { slots: _slots, autoTimes: _auto, ...rest } = own; channels[page.id] = rest; }
     entries.push({ at: now.toISOString(), kind: 'times', channelId: page.id, channelName: page.name.slice(0, 200), from: current, to: learned });
   }
+  const learned = { log: withLog(autopilot, entries).log, hourValues, learnedTimes, lastLearnedAt: now.toISOString(), learnVersion: LEARN_VERSION };
+  const moved = Object.fromEntries(Object.entries(channels).filter(([id, value]) => value !== config.channels?.[id]));
+  await ports.saveConfig(source, { autopilot: learned, ...(Object.keys(moved).length ? { channels: moved } : {}) });
   const next = rawConfig(source);
-  next.channels = channels;
-  next.autopilot = { ...withLog(autopilot, entries), hourValues, learnedTimes, lastLearnedAt: now.toISOString(), learnVersion: LEARN_VERSION };
-  await ports.saveConfig(source, next);
+  next.channels = { ...(next.channels as Record<string, unknown> | undefined), ...moved };
+  next.autopilot = { ...(next.autopilot as Record<string, unknown> | undefined), ...learned };
   source.config = next as SourceRow['config'];
   return entries.length;
 }
@@ -113,10 +124,11 @@ export async function learnBestTimes(settings: WordpressSettings, source: Source
 /** Record activity on the source (healing, supply) without changing anything else. */
 export async function logAutopilot(settings: WordpressSettings, source: SourceRow, entries: readonly AutopilotLogEntry[], ports: AutopilotPorts = prismaAutopilotPorts, handled: readonly string[] = [], learned: Partial<Pick<AutopilotSettings, 'pageStatus'>> = {}): Promise<void> {
   if (!entries.length && !handled.length && !Object.keys(learned).length) return;
-  const next = rawConfig(source);
   const current = autopilotOf(configOf(settings, source).autopilot);
-  next.autopilot = { ...withLog(current, entries), ...(handled.length ? { radarHandled: [...handled, ...(current.radarHandled ?? [])].slice(0, 300) } : {}), ...learned };
-  await ports.saveConfig(source, next);
+  const patch = { log: withLog(current, entries).log, ...(handled.length ? { radarHandled: [...handled, ...(current.radarHandled ?? [])].slice(0, 300) } : {}), ...learned };
+  await ports.saveConfig(source, { autopilot: patch });
+  const next = rawConfig(source);
+  next.autopilot = { ...(next.autopilot as Record<string, unknown> | undefined), ...patch };
   source.config = next as SourceRow['config'];
 }
 
