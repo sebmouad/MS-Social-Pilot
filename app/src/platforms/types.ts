@@ -144,7 +144,8 @@ export interface RemoteStatusRequest {
   signal?: AbortSignal;
 }
 export type RemoteStatus =
-  | { state: 'unknown'; publishedAt?: Date | null }
+  /** `gone`: the platform says the post does not exist (Facebook error 100/33), so nothing is held or live there. */
+  | { state: 'unknown'; publishedAt?: Date | null; gone?: true }
   | { state: 'published' | 'scheduled'; remoteId: string; targetId: string; publishedAt?: Date | null };
 export interface RemoteDeleteRequest {
   credential: PlatformCredential;

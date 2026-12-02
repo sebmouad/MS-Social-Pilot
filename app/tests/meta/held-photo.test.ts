@@ -42,3 +42,12 @@ test('held photo: once live it is never moved', async () => {
   await assert.rejects(engine.rescheduleScheduledPost('token', 'photo1', later + 3600), /no longer holds/);
   assert.ok(!graph.sent.some(sent => sent.method === 'POST'));
 });
+
+// 2 Dec: deletes went through while Facebook's answers were lost to its request limit; the posts stayed marked held.
+test('held photo: one Facebook says no longer exists is read as gone, other failures are not', async () => {
+  const gone = fakeGraph([{ method: 'GET', path: /^\/photo1$/, status: 400, reply: { error: { message: 'Unsupported get request. Object does not exist', code: 100, error_subcode: 33 } } }]);
+  const status = await createFacebookEngine(facebookConfig as never, gone.fetch).getStatus('token', 'photo1', { targetId: 'page1', contentKind: 'image' });
+  assert.deepEqual(status, { state: 'unknown', publishedAt: null, gone: true });
+  const limited = fakeGraph([{ method: 'GET', path: /^\/photo1$/, status: 400, reply: { error: { message: '(#4) Application request limit reached', code: 4 } } }]);
+  await assert.rejects(createFacebookEngine(facebookConfig as never, limited.fetch).getStatus('token', 'photo1', { targetId: 'page1', contentKind: 'image' }));
+});

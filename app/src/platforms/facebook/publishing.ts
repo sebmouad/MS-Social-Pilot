@@ -476,7 +476,7 @@ export function createFacebookEngine(rawConfig: FacebookConfig, fetchImpl: Faceb
       let response: unknown;
       try { response = await request(encodeURIComponent(remoteId), { token, params: { fields } }); }
       catch (error) {
-        if (error instanceof FacebookApiError && error.code === 100 && error.subcode === 33) return unknown();
+        if (error instanceof FacebookApiError && error.code === 100 && error.subcode === 33) return { ...unknown(), gone: true };
         throw error;
       }
       const raw = object(response);

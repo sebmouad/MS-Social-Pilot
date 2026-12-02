@@ -92,10 +92,13 @@ export async function cancelHeldDestinations(actor: PublishingActor, signal: Abo
     if (!adapter.getRemoteStatus || !adapter.deleteRemote || !reader || !deleter) throw unavailable(`${item.target.name} needs to be reconnected.`, errorText);
     const targetRef = { id: item.target.providerId, name: '', kind: item.target.type };
     const status = await adapter.getRemoteStatus({ credential: reader, target: targetRef, remoteId: item.remotePostId!, formatId, contentKind: heldContentKind(item.post.media), signal }).catch(() => null);
-    if (!status || status.state !== 'scheduled') {
+    // Already gone from the platform (2026-12-02: a delete went through while Facebook's answer was lost to its request
+    // limit): nothing is held there, so it is released here; refusing left it marked held forever, never to publish.
+    const gone = status?.state === 'unknown' && status.gone === true;
+    if (!gone && (!status || status.state !== 'scheduled')) {
       throw unavailable(status?.state === 'published' ? `${item.target.name} has already published this post, so the schedule cannot be cancelled.` : `The platform did not confirm that it is still holding the post for ${item.target.name}.`, errorText);
     }
-    try { await adapter.deleteRemote({ credential: deleter, remoteId: item.remotePostId!, formatId, signal }); }
+    if (!gone) try { await adapter.deleteRemote({ credential: deleter, remoteId: item.remotePostId!, formatId, signal }); }
     catch { throw unavailable(`The platform did not confirm the removal for ${item.target.name}${released ? `; ${released} destination(s) already released` : ''}.`, errorText); }
     await prisma.$transaction(async tx => {
       await tx.postTarget.deleteMany({ where: { id: item.id, postId, status: 'scheduled_remote', post: { workspaceId: actor.workspaceId } } });
