@@ -748,6 +748,22 @@ ads_management (owner asked to rework Ads like Meta Ads Manager first). The subm
   Bulk cancel lesson: the first run emptied 60, then Facebook answered « (#4) Application request limit reached »
   (app-wide; each cancel of a Facebook-held post costs a status read and a delete) and 201 refused as « The platform did not
   confirm the removal ». Held posts still go out on Facebook's side. Cancel in batches (rfdrain.cjs: 12 every 15 min).
+- 2 Dec evening (owner: « reach is very weak, the app may be shadow banned or limited, find solution urgently »):
+  - Not app-wide: the other 10 Pages held steady (median at 3 h 15–21, at 24 h 41–55, every day 23 Nov–2 Dec). Only RF
+    fell, from the flood: median at 3 h ~1,200–2,900 (23–30 Nov) → 403 (1 Dec) → 286 (2 Dec); the owner's own hand
+    posts there fell too (~1,300–4,000 → 775 → 429). Page status « ok ». RF before the flood: Facebook's scheduler ≈
+    hand posts at 24 h. Over 30 days, posts the app published itself did better than Facebook-scheduled ones on 8 of
+    11 Pages (× usual 1.15–1.9 vs ~0.96; older posts, so partly the period).
+  - Owner (form): RF « 4 a day, 3 days » (08:35, 12:35, 16:35, 19:35 Paris), back to 8 from 6 Dec (send_later
+    5 Dec 19:40 UTC). Owner: « post directly using app » → workspace scheduling place saved as « application »;
+    queued posts moved off Facebook's scheduler by toapp.cjs (cancel-schedule, then schedule again at the same time
+    with scheduleMode « application »), 10 a round, soonest first, alongside rfdrain.cjs (8 a round).
+  - Fixes: the autopilot wrote back the whole config it read at its run's start and undid the owner's 8-time save
+    (RF back to 144 times): it now merges only its own keys (b9a027a). The « posted by hand » guard matched titles across
+    Pages, so the owner's hits re-run on other Pages were replaced every 15 min (a Facebook cancel each time): same Page
+    only now, and the app's own posts stored as « pageId_photoId » are not the owner's (aa0bee9). A held post whose
+    delete went through while Facebook's answer was lost (status read: 100/33, does not exist) stayed marked held and
+    would never publish: cancelling now releases it (4185b58).
 - Not levers on RF (28 Nov, checked so they are not re-tested): posting hour (Oct–mid-Nov, 280 posts, lifetime median
   18–37k at every hour 08–21 h; the weak 13–14 h of 17–27 Nov, 6.1k on 12 posts, was noise) and volume (6–7 posts a day
   10–14 Nov ≈ 290k a day; 9–12 a day 16–26 Nov ≈ 280k: per-post reach fell as posts doubled). Hits decide RF's reach.
