@@ -735,6 +735,10 @@ ads_management (owner asked to rework Ads like Meta Ads Manager first). The subm
   Live check (23:33 UTC): new RF picks still 9 of 22 dead kinds, scored 43–51 (was 70–83): the newest 300 had too few good
   kinds left at 144 a day. `POOL_MIN` 300 → 1,000. Supply reality: ~1/3 of the library is hit kinds (~1,000 of ~2,900
   unused); at ~200 posts a day over all Pages they last about a week, then re-posts of proven hits matter most.
+- Proven-hit re-runs at volume (2 Dec 09:00 UTC): 8 of 284 queued RF posts re-run a recipe RF posted before (3%; incl.
+  Pastéis de nata, Rouleaux de crêpes jambon fromage), far under the 20% share: winners were capped at 30 app hits plus
+  the owner's 10 biggest outside hits, each once per 7-day rest. `WINNERS_MAX` 60, `OUTSIDE_HITS_MAX` 40. Re-check the
+  RF re-run share on the 4 Dec queue (scratchpad winq.cjs).
 - Not levers on RF (28 Nov, checked so they are not re-tested): posting hour (Oct–mid-Nov, 280 posts, lifetime median
   18–37k at every hour 08–21 h; the weak 13–14 h of 17–27 Nov, 6.1k on 12 posts, was noise) and volume (6–7 posts a day
   10–14 Nov ≈ 290k a day; 9–12 a day 16–26 Nov ≈ 280k: per-post reach fell as posts doubled). Hits decide RF's reach.

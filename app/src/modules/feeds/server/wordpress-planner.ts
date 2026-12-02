@@ -189,6 +189,12 @@ export function closestVariant<R extends { id: string; title: string }>(title: s
 /** An outside post is a hit to bring back from this many people reached (and 5× its Page's usual). */
 export const OUTSIDE_HIT_REACH = 50_000;
 const OUTSIDE_HIT_RELATIVE = 5;
+/**
+ * Proven hits that may come back each run (2026-12-02): 30 app winners and the owner's 10 biggest outside hits, each back
+ * at most once a rest (7 days), were a few posts a day at 144 a day on Recettes - Faciles, far under the 20% share, while
+ * re-runs of hits there kept 4–11× usual (owner's re-posts within 15 days, median ~4.5×). Now 60 and 40.
+ */
+const WINNERS_MAX = 60; const OUTSIDE_HITS_MAX = 40;
 const titleCache = new Map<string, { id: string | null; at: number }>();
 /**
  * The site's recipe whose title is exactly this one (accents, case and punctuation aside), else its closest variant, by
@@ -395,7 +401,7 @@ async function prepareChoosing(ctx: Ctx, source: SourceRow, config: PlanConfig, 
   const rested = new Map<string, number>();
   for (const o of outcomes) if ((lastOn.get(`${o.targetId}|${o.wpPostId}`) ?? 0) < cutoff) rested.set(o.wpPostId, Math.max(rested.get(o.wpPostId) ?? 0, o.relative));
   const ranked = [...rested].filter(([, rel]) => rel >= 1.3).sort((a, b) => b[1] - a[1]);
-  const winnerIds = pilot.evergreen.enabled && pilot.evergreen.share > 0 ? ranked.slice(0, Math.max(1, Math.ceil(best.size / 10))).slice(0, 30).map(([id]) => id) : [];
+  const winnerIds = pilot.evergreen.enabled && pilot.evergreen.share > 0 ? ranked.slice(0, Math.max(1, Math.ceil(best.size / 10))).slice(0, WINNERS_MAX).map(([id]) => id) : [];
   const winners = winnerIds.length ? usable(await readCandidates(ctx.db, settings, source, config, winnerIds, now, writer).catch(() => [])) : [];
   const blocked = new Map([...view.blocked].map(([page, set]) => [page, new Set(set)]));
   for (const w of winners) for (const page of pages) {
@@ -405,7 +411,7 @@ async function prepareChoosing(ctx: Ctx, source: SourceRow, config: PlanConfig, 
   // The owner's own biggest hits come back too (2026-11-22): found on the site by their title, on the Page where they
   // were hits, after the same rest as the autopilot's winners.
   if (pilot.evergreen.enabled && pilot.evergreen.share > 0 && ctx.ports.store.outsideHits) {
-    const hits = await ctx.ports.store.outsideHits(pages.map(page => page.id), new Date(cutoff), OUTSIDE_HIT_REACH, 10).catch(() => []);
+    const hits = await ctx.ports.store.outsideHits(pages.map(page => page.id), new Date(cutoff), OUTSIDE_HIT_REACH, OUTSIDE_HITS_MAX).catch(() => []);
     const found = new Map<string, string>();
     for (const hit of hits) { const id = await recipeByTitle(ctx.db, config, hit.title, now).catch(() => null); if (id) found.set(`${hit.targetId}|${id}`, id); }
     const extra = [...new Set(found.values())].filter(id => !winners.some(w => w.wpPostId === id));
