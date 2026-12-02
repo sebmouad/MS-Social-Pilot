@@ -745,6 +745,9 @@ ads_management (owner asked to rework Ads like Meta Ads Manager first). The subm
   (regex); re-runs 31 of 279 (11%, was 3%). 2 Dec replan: 32 swaps, 0 without replacement. Owner (form): « Back to ~8
   a day » → times 08:35/10:35/12:35/13:35/15:35/16:35/18:35/19:35 Paris (rfrevert.cjs 8: safe save, then leave_empty on
   the ~261 queued RF posts at other times). Volume is not a lever for big hits; aim at hits (hit chance, re-runs).
+  Bulk cancel lesson: the first run emptied 60, then Facebook answered « (#4) Application request limit reached »
+  (app-wide; each cancel of a Facebook-held post costs a status read and a delete) and 201 refused as « The platform did not
+  confirm the removal ». Held posts still go out on Facebook's side. Cancel in batches (rfdrain.cjs: 12 every 15 min).
 - Not levers on RF (28 Nov, checked so they are not re-tested): posting hour (Oct–mid-Nov, 280 posts, lifetime median
   18–37k at every hour 08–21 h; the weak 13–14 h of 17–27 Nov, 6.1k on 12 posts, was noise) and volume (6–7 posts a day
   10–14 Nov ≈ 290k a day; 9–12 a day 16–26 Nov ≈ 280k: per-post reach fell as posts doubled). Hits decide RF's reach.
