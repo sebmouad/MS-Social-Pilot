@@ -739,6 +739,12 @@ ads_management (owner asked to rework Ads like Meta Ads Manager first). The subm
   Pastéis de nata, Rouleaux de crêpes jambon fromage), far under the 20% share: winners were capped at 30 app hits plus
   the owner's 10 biggest outside hits, each once per 7-day rest. `WINNERS_MAX` 60, `OUTSIDE_HITS_MAX` 40. Re-check the
   RF re-run share on the 4 Dec queue (scratchpad winq.cjs).
+- RF volume verdict (2 Dec ~19:00 UTC): 1 Dec (100 a day) at 24 h ~250k from 96 posts (median 667, best 39.7k, no
+  breakout) vs 22–30 Nov 60k–328k (avg ~180k; best posts 40k–111k). 2 Dec (144 a day) to 15:30 UTC at 3 h 31.8k from 99
+  posts vs 1 Dec same window 33.9k from 64: 144 added nothing over 100. Queue 3–4 Dec: hit kinds ~22–25%, dead ~16–18%
+  (regex); re-runs 31 of 279 (11%, was 3%). 2 Dec replan: 32 swaps, 0 without replacement. Owner (form): « Back to ~8
+  a day » → times 08:35/10:35/12:35/13:35/15:35/16:35/18:35/19:35 Paris (rfrevert.cjs 8: safe save, then leave_empty on
+  the ~261 queued RF posts at other times). Volume is not a lever for big hits; aim at hits (hit chance, re-runs).
 - Not levers on RF (28 Nov, checked so they are not re-tested): posting hour (Oct–mid-Nov, 280 posts, lifetime median
   18–37k at every hour 08–21 h; the weak 13–14 h of 17–27 Nov, 6.1k on 12 posts, was noise) and volume (6–7 posts a day
   10–14 Nov ≈ 290k a day; 9–12 a day 16–26 Nov ≈ 280k: per-post reach fell as posts doubled). Hits decide RF's reach.
