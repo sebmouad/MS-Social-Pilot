@@ -773,6 +773,13 @@ ads_management (owner asked to rework Ads like Meta Ads Manager first). The subm
     the nearest left-empty slot (19:30). Days without left-empty rows (5 Dec on) plan normally.
   - Repeated refusals during the drain were Facebook's limit (a direct cancel of the same post went through at once).
     Post 8137dd0f (RF, 1 Dec 15:30) sits in « processing » with no Facebook id: left alone (a retry could double-post).
+  - First app-published posts (3 Dec morning, reach at 3 h vs the same Page's Facebook-scheduled median of 1–2 Dec):
+    7 small Pages equal or higher (36/15, 26/11, 24/10, 29+23/20, 32/29, 24/24, 12/11); RF 188 vs 334 (one post).
+- Festive lead (0542d9c) verdict, 3 Dec (atAge reach at 24 h, own posts, festive = the Christmas/New Year moment words;
+  atAge starts 23 Nov, so the baseline is 23–27 Nov): on RF festive beat the rest ×3 on 29 Nov–2 Dec (median 1,554 on
+  22 posts vs 493 on 201), but RF's median fell 12k → 525 from the flood, which swamps it. Other Pages: festive higher on
+  4, lower on 6, 1–5 festive posts each (noise); Page medians at 24 h flat vs 23–27 Nov (e.g. 41/39, 45/48, 24/24),
+  Plaisirs 424 vs 568, Cuisine Pleine d'Envie 107 vs 157. Keep the tilt (it helps within RF); it does not lift a Page.
 - Not levers on RF (28 Nov, checked so they are not re-tested): posting hour (Oct–mid-Nov, 280 posts, lifetime median
   18–37k at every hour 08–21 h; the weak 13–14 h of 17–27 Nov, 6.1k on 12 posts, was noise) and volume (6–7 posts a day
   10–14 Nov ≈ 290k a day; 9–12 a day 16–26 Nov ≈ 280k: per-post reach fell as posts doubled). Hits decide RF's reach.
