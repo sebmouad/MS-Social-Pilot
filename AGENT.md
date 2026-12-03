@@ -764,6 +764,15 @@ ads_management (owner asked to rework Ads like Meta Ads Manager first). The subm
     only now, and the app's own posts stored as « pageId_photoId » are not the owner's (aa0bee9). A held post whose
     delete went through while Facebook's answer was lost (status read: 100/33, does not exist) stayed marked held and
     would never publish: cancelling now releases it (4185b58).
+  - Done 3 Dec 02:30 UTC: no queued post left on Facebook's scheduler (116 app-held at 07:40); RF 3–4 Dec down to the 4
+    times. New planner posts are app-held (createPost resolves the workspace mode; handOffRemoteSchedules only takes
+    « native » posts), seen on the first new post (02:36) and 3 more by 07:40. The 3 Dec morning posts went out from
+    the app without errors. Reach at 3 h vs Facebook's scheduler: check of 3 Dec 11:05 UTC.
+  - Planner quirk: left-empty slots count toward a day's room and gap (wordpress-planner.ts, `held`), so after a bulk
+    leave_empty a kept time with no plan row (RF 3 Dec 19:35) is never planned. Fixed by hand with action « fill » on
+    the nearest left-empty slot (19:30). Days without left-empty rows (5 Dec on) plan normally.
+  - Repeated refusals during the drain were Facebook's limit (a direct cancel of the same post went through at once).
+    Post 8137dd0f (RF, 1 Dec 15:30) sits in « processing » with no Facebook id: left alone (a retry could double-post).
 - Not levers on RF (28 Nov, checked so they are not re-tested): posting hour (Oct–mid-Nov, 280 posts, lifetime median
   18–37k at every hour 08–21 h; the weak 13–14 h of 17–27 Nov, 6.1k on 12 posts, was noise) and volume (6–7 posts a day
   10–14 Nov ≈ 290k a day; 9–12 a day 16–26 Nov ≈ 280k: per-post reach fell as posts doubled). Hits decide RF's reach.
