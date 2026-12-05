@@ -775,6 +775,14 @@ ads_management (owner asked to rework Ads like Meta Ads Manager first). The subm
     Post 8137dd0f (RF, 1 Dec 15:30) sits in « processing » with no Facebook id: left alone (a retry could double-post).
   - First app-published posts (3 Dec morning, reach at 3 h vs the same Page's Facebook-scheduled median of 1–2 Dec):
     7 small Pages equal or higher (36/15, 26/11, 24/10, 29+23/20, 32/29, 24/24, 12/11); RF 188 vs 334 (one post).
+- 5 Dec, 4-a-day verdict (atAge reach at 24 h, own posts, daily total 28 Nov–3 Dec vs each Page's 23–27 Nov): the 3
+  capped Pages ×1.78 (median), the 6 uncapped small Pages ×1.66 at 6–7 posts a day. Owner (form): « Cap all small
+  Pages » → `maxPerDay` 4 also on La Cuisine Ensoleillée, Nos Recettes Généreuses, Les Recettes Complices, Recettes Sans
+  Soucis / Routine / Complication (safe save, only those 6 keys changed; capall.cjs). Cuisine Pleine d'Envie, RF and
+  Plaisirs en Cuisine not capped. 19 queued posts at other times left empty (capdrain.cjs; app-held, no Facebook calls).
+  The planner quirk (left-empty rows filling a day) is fixed in b6f4367.
+- RF at 4 a day (3–4 Dec): median at 24 h 2,663 / 1,223 vs 605 / 483 in the flood, 4.5–8.7k on 27–30 Nov; hand posts
+  back to ~3.7–4k; one 22.4k (crêpes jambon-fromage). Owner (form 5 Dec): back to 8 a day from 6 Dec as planned.
 - Festive lead (0542d9c) verdict, 3 Dec (atAge reach at 24 h, own posts, festive = the Christmas/New Year moment words;
   atAge starts 23 Nov, so the baseline is 23–27 Nov): on RF festive beat the rest ×3 on 29 Nov–2 Dec (median 1,554 on
   22 posts vs 493 on 201), but RF's median fell 12k → 525 from the flood, which swamps it. Other Pages: festive higher on
