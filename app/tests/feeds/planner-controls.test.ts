@@ -153,6 +153,20 @@ test('planner: new times never double a day that is already planned', async () =
   assert.ok(before > 0);
 });
 
+test('planner: a time left empty frees its day for a new time (2026-12-05)', async () => {
+  const first = harness();
+  await planSource({ settings: settings(), ports: first.ports, db: first.db as never, budget: { left: 50 }, now }, source(), auth);
+  const eleven = first.ledger.filter(row => row.targetId === 'pageA' && paris(row.slotAt) === '11:00');
+  assert.ok(eleven.length > 0);
+  // 11:00 is left empty, then page A's times become 11:30 and 17:00: 11:30 joins the day, 11:00 stays empty.
+  const ledger = first.ledger.map(row => eleven.includes(row) ? { ...row, state: 'failed' as const, postId: null, reason: LEFT_EMPTY } : row);
+  const h = harness(ledger);
+  await planSource({ settings: settings(), ports: h.ports, db: h.db as never, budget: { left: 50 }, now }, source({ channels: { pageA: { slots: ['11:30', '17:00'] } } }), auth);
+  const made = h.created.filter(p => p.targetId === 'pageA').map(p => paris(p.scheduledAt));
+  assert.deepEqual([...new Set(made)], ['11:30']);
+  assert.equal(made.length, eleven.length);
+});
+
 test('planner: a Page given many close times fills a day already planned (100 a day, 2026-11-30)', async () => {
   const first = harness();
   await planSource({ settings: settings(), ports: first.ports, db: first.db as never, budget: { left: 50 }, now }, source(), auth);

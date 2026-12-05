@@ -517,12 +517,14 @@ export async function planSource(ctx: Ctx, source: SourceRow, auth: FeedAuthoriz
   const low = new Set([...(left ?? [])].filter(([, days]) => days !== null && days < warnDays).map(([id]) => id));
   const view = await supplyLedgerView(settings, ports, source, now, low.size ? { pages: low, afterDays: REPOST_AFTER_DAYS } : undefined);
   // Times changed (by a member or the autopilot) never double a day already planned (2026-11-16): a new time joins
-  // that day only when it is at least the autopilot gap away from its posts and the day still has room.
+  // that day only when it is at least the autopilot gap away from its posts and the day still has room. A time left
+  // empty keeps its own slot empty but no longer fills the day (2026-12-05: after RF and the small Pages were cut to
+  // 4 a day, the emptied extras kept a kept time from ever being planned).
   const gapMs = autopilotOf(config.autopilot).bestTimes.gapMinutes * 60_000;
   const dayKey = (targetId: string, at: Date) => `${targetId}|${instantToWall(at, config.timezone).date}`;
   const held = new Map<string, number[]>();
   for (const row of view.byKey.values()) {
-    if (row.state === 'failed' && row.reason !== LEFT_EMPTY) continue;
+    if (row.state === 'failed') continue;
     const key = dayKey(row.targetId, row.slotAt); held.set(key, [...(held.get(key) ?? []), row.slotAt.getTime()]);
   }
   // A Page whose own times are closer than the autopilot gap (2026-11-30: Recettes - Faciles at 100 a day, 5–10 minutes
