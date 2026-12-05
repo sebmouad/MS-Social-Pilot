@@ -783,6 +783,9 @@ ads_management (owner asked to rework Ads like Meta Ads Manager first). The subm
   The planner quirk (left-empty rows filling a day) is fixed in b6f4367.
 - RF at 4 a day (3–4 Dec): median at 24 h 2,663 / 1,223 vs 605 / 483 in the flood, 4.5–8.7k on 27–30 Nov; hand posts
   back to ~3.7–4k; one 22.4k (crêpes jambon-fromage). Owner (form 5 Dec): back to 8 a day from 6 Dec as planned.
+  Saved 5 Dec 19:40 UTC (rfsave8.cjs, only RF's slots changed); the 19:45 planner run gave 6 and 7 Dec all 8 times
+  (the days already held 4: b6f4367 lets the new times join). Kept slots scored 76–97. Reach: 23–30 Nov median at
+  3 h 1,539 / 24 h 8,667 (25 posts); 1–2 Dec 334 / 525 (227); 3–5 Dec at 4 a day 1,202 / 2,663 (12 posts).
 - Festive lead (0542d9c) verdict, 3 Dec (atAge reach at 24 h, own posts, festive = the Christmas/New Year moment words;
   atAge starts 23 Nov, so the baseline is 23–27 Nov): on RF festive beat the rest ×3 on 29 Nov–2 Dec (median 1,554 on
   22 posts vs 493 on 201), but RF's median fell 12k → 525 from the flood, which swamps it. Other Pages: festive higher on
